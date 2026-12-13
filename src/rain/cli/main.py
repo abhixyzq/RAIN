@@ -14,6 +14,7 @@ from rain.cli.audio_commands import handle_audio_command, handle_voice_command, 
 from rain.cli.director_commands import handle_director_command, register_director_subcommands
 from rain.cli.motion_commands import handle_motion_command, handle_vfx_command, register_motion_and_vfx_subcommands
 from rain.cli.orchestration_commands import handle_orchestration_command, register_orchestration_subcommands
+from rain.cli.quality_commands import handle_quality_command, register_quality_subcommands
 from rain.cli.edit_commands import handle_edit_command, register_edit_subcommands
 from rain.cli.generate_commands import handle_generate_command, register_generate_subcommands
 from rain.cli.vision_commands import handle_vision_command, register_vision_subcommands
@@ -209,6 +210,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_generate_subcommands(subparsers)
     # orchestration commands (Phase 11)
     register_orchestration_subcommands(subparsers)
+    # quality commands (Phase 12)
+    register_quality_subcommands(subparsers)
 
     return parser
 
@@ -318,6 +321,8 @@ def main(argv: list[str] | None = None) -> int:
             return handle_generate_command(args, settings)
         if args.command in {"agent", "workflow", "produce"}:
             return handle_orchestration_command(args, settings)
+        if args.command == "quality":
+            return handle_quality_command(args, settings)
 
         if args.command == "render":
             proj = load_project(args.project)
