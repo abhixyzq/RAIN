@@ -22,8 +22,8 @@ Evaluation of candidate technologies based on verified compatibility, Windows/Li
 | **AI Runtime** | huggingface_hub | Apache-2.0 | **Selected (Installed 0.36.2)** | Anonymous metadata/license inspection and approval-gated GGUF/safetensors downloads. |
 | **AI Runtime** | LangGraph | MIT | **Deferred (Optional)** | Replaced in Phase 03 core by lightweight independent `ControlledAgentRunner`. |
 | **AI Runtime** | FAISS | MIT | **Selected (Phase 03/05)** | Fast local vector similarity search for semantic footage retrieval. |
-| **Audio** | Faster-Whisper / WhisperX | MIT / BSD-4 | **Selected (Phase 04)** | Efficient CTranslate2 CPU/OpenVINO transcription + word timestamps. |
-| **Audio** | Librosa / Pedalboard | ISC / GPLv3 | **Selected (Phase 04)** | Beat detection and studio-grade audio DSP. |
-| **Audio** | Kokoro / Indic Parler-TTS | Apache-2.0 | **Selected (Phase 04)** | Local zero-cost English & Hindi/multilingual TTS (CPU/iGPU feasible). |
+| **Audio** | Faster-Whisper / WhisperX | MIT / BSD-4 | **Approval-Gated (`BLOCKED` on host)** | Not yet installed on host; `VoiceRegistry` keeps local STT `BLOCKED` until approved. |
+| **Audio** | FFmpeg 9.0.2 Audio DSP + SciPy/NumPy | GPLv3 / BSD | **Selected (Installed & Verified)** | Powers Phase 08 signal analysis, restoration, beat detection, mixing, ducking, mastering, and subtitle burn-in offline. |
+| **Audio** | Kokoro / Indic Parler-TTS / Piper | Apache-2.0 / MIT | **Approval-Gated (`BLOCKED` on host)** | Registered in `VoiceRegistry` with licenses/sizes; requires explicit user approval before weight download. |
 | **Generative** | FLUX.1 / SDXL / Wan / LTX-Video | Various | **Hardware-Gated** | **Unsupported locally on current 16 GB iGPU host** without heavy quantization or cloud; gated behind VRAM checks. |
 | **Motion** | Motion Canvas / Manim | MIT | **Selected (Phase 06)** | Node.js `v24.11.1` is installed for Motion Canvas; Manim for programmatic 2D/math animation. |

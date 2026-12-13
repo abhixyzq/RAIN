@@ -10,6 +10,7 @@ from typing import Any
 
 from rain import __version__
 from rain.cli.ai_commands import handle_ai_command, register_ai_subcommands
+from rain.cli.audio_commands import handle_audio_command, handle_voice_command, register_audio_and_voice_subcommands
 from rain.cli.director_commands import handle_director_command, register_director_subcommands
 from rain.cli.edit_commands import handle_edit_command, register_edit_subcommands
 from rain.cli.vision_commands import handle_vision_command, register_vision_subcommands
@@ -197,6 +198,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_edit_subcommands(subparsers)
     # visual commands (Phase 07)
     register_visual_subcommands(subparsers)
+    # audio & voice commands (Phase 08)
+    register_audio_and_voice_subcommands(subparsers)
 
     return parser
 
@@ -294,6 +297,10 @@ def main(argv: list[str] | None = None) -> int:
             return handle_edit_command(args, settings)
         if args.command == "visual":
             return handle_visual_command(args, settings)
+        if args.command == "audio":
+            return handle_audio_command(args, settings)
+        if args.command == "voice":
+            return handle_voice_command(args, settings)
 
         if args.command == "render":
             proj = load_project(args.project)
