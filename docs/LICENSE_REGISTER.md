@@ -11,6 +11,10 @@
 | **OpenTimelineIO** | 0.18.1 (Installed) | Apache-2.0 | Phase 02 Timeline Core | Permissive (ASWF) |
 | **httpx** | 0.29.0 (Installed) | BSD-3-Clause | Phase 03 HTTP Client | Permissive |
 | **huggingface_hub** | 0.36.2 (Installed) | Apache-2.0 | Phase 03 Model Hub Client | Permissive |
+| **opencv-python-headless** | 4.14.0.94 (Installed) | Apache-2.0 | Phase 04 Computer Vision | Permissive |
+| **scenedetect** | 0.7.4 (Installed) | BSD-3-Clause | Phase 04 Scene Detection | Permissive |
+| **imagehash** | 4.3.2 (Installed) | BSD-2-Clause | Phase 04 Perceptual Hashing | Permissive |
+| **pillow** | 11.3.0 (Installed) | HPND | Phase 04 Image Processing | Permissive |
 | **SQLite** | stdlib (`sqlite3`) | Public Domain | Phase 02/03 Persistence | Permissive |
 | **ONNX Runtime** | Planned | MIT | Planned AI Runtime | Permissive |
 | **Intel OpenVINO** | Planned | Apache-2.0 | Planned iGPU/CPU AI Runtime | Permissive |

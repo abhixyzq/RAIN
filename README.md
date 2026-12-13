@@ -4,7 +4,7 @@
 
 RAIN is an autonomous, local-first, zero-mandatory-cost AI video production and editing studio. It is designed to understand natural language instructions, analyze raw footage, make structured creative decisions, and produce professionally edited videos with editable, non-destructive timelines.
 
-> **Current Status:** Phase 03.2 (v0.3.2) — Cloud-First Zero-Cost AI Gateway (Groq, Gemini, OpenRouter), Fail-Closed Firewall, Quota & Failover, and Multi-Model Orchestration.
+> **Current Status:** Phase 04 (v0.4.0) — Footage Understanding, Scene Detection, Visual Quality, Cinematography, Audio DSP, Semantic Search, and Privacy-Gated Multimodal Intelligence.
 
 ---
 

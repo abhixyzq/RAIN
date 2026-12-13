@@ -82,9 +82,14 @@ class RainCortex:
             f"Output: {project.output_settings.width}x{project.output_settings.height} @ "
             f"{project.output_settings.frame_rate_num}/{project.output_settings.frame_rate_den} fps ({project.output_settings.codec})",
             f"Active Timeline: {tl.name} (duration={tl.duration.to_seconds():.2f}s, tracks={len(tl.tracks)})",
-            f"Media References ({len(project.media_references)}):",
+            f"Media References ({len(project.media_references)}) — use Alias (e.g. A1) or exact asset_id as target_id:",
         ]
-        for ref in project.media_references[:20]:
-            safe_ref = wrap_untrusted_content("media_reference", f"{ref.file_path} [{ref.media_type}, dur={ref.duration_seconds}s]")
+        for idx, ref in enumerate(project.media_references[:20], start=1):
+            alias = f"A{idx}"
+            name = ref.file_path.replace("\\", "/").rsplit("/", 1)[-1]
+            safe_ref = wrap_untrusted_content(
+                "media_reference",
+                f"alias={alias} | asset_id={ref.asset_id} | name={name} | type={ref.media_type} | dur={ref.duration_seconds}s",
+            )
             lines.append(safe_ref)
         return "\n".join(lines)

@@ -224,4 +224,60 @@ def build_default_tool_registry(approved_roots: list[Path] | None = None) -> Too
         )(validate_timeline(load_project(args["project_path"], approved_roots=approved_roots).get_active_timeline())),
     )
 
+    # Phase 04 Footage Intelligence Read-Only Tools
+    from rain.vision.footage_index import FootageKnowledgeIndex, FootageSearchQuery, ShotRankingPriorities
+
+    def _idx(args: dict[str, Any]) -> FootageKnowledgeIndex:
+        return FootageKnowledgeIndex(Path(args["index_db_path"]))
+
+    reg.register(
+        ToolSpec(
+            name="rain.vision.list_analyzed",
+            description="List analyzed footage reports for a project.",
+            input_schema={"type": "object", "properties": {"index_db_path": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["index_db_path", "project_id"]},
+            output_schema={"type": "object"},
+        ),
+        lambda args: {"reports": [{"asset_id": r.asset_id, "source_path": r.source_path, "duration_seconds": r.duration_seconds, "scenes": len(r.scenes)} for r in _idx(args).list_project_reports(args["project_id"])]},
+    )
+
+    reg.register(
+        ToolSpec(
+            name="rain.vision.search_scenes",
+            description="Search analyzed project scenes with timestamp-grounded results.",
+            input_schema={"type": "object", "properties": {"index_db_path": {"type": "string"}, "project_id": {"type": "string"}, "query": {"type": "string"}}, "required": ["index_db_path", "project_id", "query"]},
+            output_schema={"type": "object"},
+        ),
+        lambda args: {"hits": [h.model_dump(mode="json") for h in _idx(args).search(FootageSearchQuery(project_id=args["project_id"], query_text=args["query"]))]},
+    )
+
+    reg.register(
+        ToolSpec(
+            name="rain.vision.quality",
+            description="Retrieve visual quality measurements for an analyzed asset.",
+            input_schema={"type": "object", "properties": {"index_db_path": {"type": "string"}, "project_id": {"type": "string"}, "asset_id": {"type": "string"}}, "required": ["index_db_path", "project_id", "asset_id"]},
+            output_schema={"type": "object"},
+        ),
+        lambda args: (lambda r: r.quality_summary.model_dump(mode="json") if r and r.quality_summary else {"status": "unavailable"})(_idx(args).get_current_report(args["project_id"], args["asset_id"])),
+    )
+
+    reg.register(
+        ToolSpec(
+            name="rain.vision.shots",
+            description="Retrieve cinematography shot classifications for an analyzed asset.",
+            input_schema={"type": "object", "properties": {"index_db_path": {"type": "string"}, "project_id": {"type": "string"}, "asset_id": {"type": "string"}}, "required": ["index_db_path", "project_id", "asset_id"]},
+            output_schema={"type": "object"},
+        ),
+        lambda args: (lambda r: {"shots": [s.shot.model_dump(mode="json") for s in r.scenes if s.shot]} if r else {"shots": []})(_idx(args).get_current_report(args["project_id"], args["asset_id"])),
+    )
+
+    reg.register(
+        ToolSpec(
+            name="rain.vision.find_broll",
+            description="Rank and return best B-roll candidate scenes for a project.",
+            input_schema={"type": "object", "properties": {"index_db_path": {"type": "string"}, "project_id": {"type": "string"}}, "required": ["index_db_path", "project_id"]},
+            output_schema={"type": "object"},
+        ),
+        lambda args: {"candidates": [h.model_dump(mode="json") for h in _idx(args).search(FootageSearchQuery(project_id=args["project_id"], query_text=""), priorities=ShotRankingPriorities(genre="cinematic_broll"))]},
+    )
+
     return reg

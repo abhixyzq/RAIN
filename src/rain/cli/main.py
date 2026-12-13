@@ -10,6 +10,7 @@ from typing import Any
 
 from rain import __version__
 from rain.cli.ai_commands import handle_ai_command, register_ai_subcommands
+from rain.cli.vision_commands import handle_vision_command, register_vision_subcommands
 from rain.core.config import RainSettings, load_settings
 from rain.core.logging import configure_logging, get_logger
 from rain.media.proxy import ProxyProfile, create_proxy
@@ -185,6 +186,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ai commands (Phase 03)
     register_ai_subcommands(subparsers)
+    # vision commands (Phase 04)
+    register_vision_subcommands(subparsers)
 
     return parser
 
@@ -274,6 +277,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "ai":
             return handle_ai_command(args, settings)
+        if args.command == "vision":
+            return handle_vision_command(args, settings)
 
         if args.command == "render":
             proj = load_project(args.project)

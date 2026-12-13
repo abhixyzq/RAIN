@@ -14,6 +14,7 @@ from rain.ai.structured import (
     EditingPlan,
     ValidationResult,
     extract_json_object,
+    resolve_plan_asset_references,
     validate_plan_against_project,
 )
 from rain.core.config import RainSettings
@@ -127,8 +128,26 @@ class NexusOrchestrator:
             tokens += gw_plan.response.usage.total_tokens or 0
             try:
                 data = extract_json_object(gw_plan.response.content)
-                plan = EditingPlan.model_validate(data)
-                break
+                candidate_plan = EditingPlan.model_validate(data)
+                resolved_plan, res_errs = resolve_plan_asset_references(candidate_plan, project)
+                det_val = validate_plan_against_project(resolved_plan, project)
+                if res_errs:
+                    det_val.valid = False
+                    det_val.errors = list(dict.fromkeys([*res_errs, *det_val.errors]))
+                plan = resolved_plan
+                if det_val.valid:
+                    break
+                if attempt == 0 and calls < max_calls:
+                    messages.append(ChatMessage(role="assistant", content=gw_plan.response.content))
+                    messages.append(
+                        ChatMessage(
+                            role="user",
+                            content=(
+                                f"Asset/plan validation failed: {det_val.errors}. "
+                                "Fix target_id to use exact aliases (A1, A2, ...) or asset_id from Approved Project Summary."
+                            ),
+                        )
+                    )
             except Exception as exc:
                 last_err = str(exc)
                 if attempt == 0 and calls < max_calls:
@@ -143,7 +162,7 @@ class NexusOrchestrator:
                     raise
 
         assert plan is not None and gw_plan is not None
-        det_val = validate_plan_against_project(plan, project)
+        # det_val already computed on final resolved plan
 
         review_res: NexusReviewResult | None = None
         if reviewer_candidates and calls < max_calls:

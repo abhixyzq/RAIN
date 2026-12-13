@@ -218,6 +218,57 @@ def generate_structured_with_repair(
     )
 
 
+def build_asset_alias_map(project: Any) -> tuple[dict[str, str], set[str]]:
+    """Build strict alias/ID/unique-basename -> canonical asset_id lookup table."""
+    mapping: dict[str, str] = {}
+    basename_counts: dict[str, int] = {}
+    for ref in project.media_references:
+        bname = ref.file_path.replace("\\", "/").rsplit("/", 1)[-1].lower()
+        basename_counts[bname] = basename_counts.get(bname, 0) + 1
+
+    ambiguous: set[str] = {b for b, cnt in basename_counts.items() if cnt > 1}
+
+    for idx, ref in enumerate(project.media_references, start=1):
+        alias = f"A{idx}"
+        mapping[alias] = ref.asset_id
+        mapping[alias.lower()] = ref.asset_id
+        mapping[ref.asset_id] = ref.asset_id
+        mapping[ref.file_path] = ref.asset_id
+        bname = ref.file_path.replace("\\", "/").rsplit("/", 1)[-1].lower()
+        if bname not in ambiguous:
+            mapping[bname] = ref.asset_id
+
+    return mapping, ambiguous
+
+
+def resolve_plan_asset_references(plan: EditingPlan, project: Any) -> tuple[EditingPlan, list[str]]:
+    """Resolve model-friendly aliases (A1, unique basename) to canonical asset_id without silent substitution."""
+    resolved_plan = plan.model_copy(deep=True)
+    alias_map, ambiguous = build_asset_alias_map(project)
+    tl_clip_ids = {c.id for t in project.get_active_timeline().tracks for c in t.clips}
+    resolution_errors: list[str] = []
+
+    for instr in resolved_plan.instructions:
+        if instr.operation in {"add_clip", "trim_clip", "split_clip"} and instr.target_id:
+            raw_target = instr.target_id.strip()
+            if raw_target in tl_clip_ids:
+                continue
+            if raw_target.lower() in ambiguous:
+                resolution_errors.append(
+                    f"Step {instr.step_index} target_id '{raw_target}' is ambiguous across multiple assets; use alias A1..An or asset_id."
+                )
+                continue
+            canonical = alias_map.get(raw_target) or alias_map.get(raw_target.lower())
+            if canonical:
+                instr.target_id = canonical
+            else:
+                resolution_errors.append(
+                    f"Step {instr.step_index} references unknown asset/clip '{raw_target}'."
+                )
+
+    return resolved_plan, resolution_errors
+
+
 def validate_plan_against_project(plan: EditingPlan, project: Any) -> ValidationResult:
     """Verify an AI-generated EditingPlan against actual project media assets and durations."""
     errors: list[str] = []
@@ -236,15 +287,17 @@ def validate_plan_against_project(plan: EditingPlan, project: Any) -> Validation
                 f"Requested duration ({req_dur:.1f}s) exceeds available raw video footage ({total_video_dur:.1f}s)."
             )
 
+    tl_clip_ids = {c.id for t in project.get_active_timeline().tracks for c in t.clips}
     for instr in plan.instructions:
         if instr.operation in {"add_clip", "trim_clip", "split_clip"} and instr.target_id:
-            if instr.target_id not in known_asset_ids and instr.target_id not in known_paths:
-                # Also check timeline clip IDs
-                tl_clip_ids = {c.id for t in project.get_active_timeline().tracks for c in t.clips}
-                if instr.target_id not in tl_clip_ids:
-                    errors.append(
-                        f"Step {instr.step_index} references unknown asset/clip '{instr.target_id}'."
-                    )
+            if (
+                instr.target_id not in known_asset_ids
+                and instr.target_id not in known_paths
+                and instr.target_id not in tl_clip_ids
+            ):
+                errors.append(
+                    f"Step {instr.step_index} references unknown asset/clip '{instr.target_id}'."
+                )
         if not instr.supported_in_current_phase or instr.operation == "unsupported_future_step":
             warnings.append(f"Step {instr.step_index} requires future capability: {instr.notes or instr.operation}")
 
