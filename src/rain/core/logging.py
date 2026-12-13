@@ -14,11 +14,13 @@ from rain.core.config import LogFormat, RainSettings
 _SECRET_PATTERN = re.compile(
     r"(?i)(api[_-]?key|token|secret|password|bearer)\s*[:=]\s*['\"]?([A-Za-z0-9._\-]{6,})['\"]?"
 )
+_RAW_KEY_PREFIX_PATTERN = re.compile(r"\b(gsk_[A-Za-z0-9]{12,}|AIza[A-Za-z0-9_\-]{16,}|sk-or-v1-[A-Za-z0-9]{16,})\b")
 
 
 def redact_secrets(text: str) -> str:
     """Mask potential credentials or tokens before writing log records."""
-    return _SECRET_PATTERN.sub(lambda m: f"{m.group(1)}=***REDACTED***", text)
+    masked = _SECRET_PATTERN.sub(lambda m: f"{m.group(1)}=***REDACTED***", text)
+    return _RAW_KEY_PREFIX_PATTERN.sub("***REDACTED_API_KEY***", masked)
 
 
 class RedactingFilter(logging.Filter):

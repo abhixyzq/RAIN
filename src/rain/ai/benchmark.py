@@ -131,7 +131,7 @@ def run_model_benchmark(
             messages=[ChatMessage(role="user", content=case.prompt)],
             json_schema=CreativeIntent.model_json_schema() if case.expect_json else None,
             temperature=0.0,
-            max_tokens=256,
+            max_tokens=1024,
         )
         t0 = time.monotonic()
         try:

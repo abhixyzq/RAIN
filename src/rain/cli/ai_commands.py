@@ -1,79 +1,89 @@
-"""CLI subcommands for `rain ai ...` (Phase 03)."""
+"""CLI subcommands for `rain ai ...` (Phase 03 + Phase 03.2 Cloud Gateway)."""
 
 from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from rain.ai.benchmark import run_model_benchmark
+from rain.ai.gateway import RainCloudGateway
 from rain.ai.huggingface import HuggingFaceClient
 from rain.ai.memory import ProjectMemoryStore
-from rain.ai.model_hub import ModelHub, ModelRecord
-from rain.ai.providers.base import ChatMessage, InferenceRequest, ProviderRegistry
-from rain.ai.providers.free_cloud import OptionalFreeCloudProvider
-from rain.ai.providers.ollama import OllamaProvider
+from rain.ai.model_hub import ModelHub
+from rain.ai.providers.base import ChatMessage, InferenceRequest
 from rain.ai.resource_manager import AIResourceManager
 from rain.ai.router import ModelRouter, RoutingPolicy, RoutingTask
 from rain.ai.skills import SkillRegistry
 from rain.ai.tools import build_default_tool_registry
-from rain.core.config import RainSettings
+from rain.core.config import RainSettings, get_credential_presence
 
 
 def register_ai_subcommands(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Attach `rain ai ...` subcommands to the root parser."""
-    ai_parser = subparsers.add_parser("ai", help="AI intelligence, model hub, routing, tools, skills, and memory")
+    ai_parser = subparsers.add_parser("ai", help="AI intelligence, cloud gateway, model hub, routing, and tools")
     ai_sub = ai_parser.add_subparsers(dest="ai_cmd", required=True)
 
-    ai_sub.add_parser("doctor", help="Inspect AI providers, memory budget, models, tools, and skills")
-    ai_sub.add_parser("providers", help="List inference providers and health status")
+    ai_sub.add_parser("doctor", help="Inspect AI providers, credentials (boolean), firewall, and resource budget")
+
+    prov_p = ai_sub.add_parser("providers", help="List inference providers or check health")
+    prov_sub = prov_p.add_subparsers(dest="prov_cmd", required=False)
+    prov_sub.add_parser("health", help="Run non-inference health & model discovery on configured providers")
 
     # models
     models_p = ai_sub.add_parser("models", help="Manage RAIN Model Hub")
     models_sub = models_p.add_subparsers(dest="models_cmd", required=True)
-    models_sub.add_parser("list", help="List registered models")
+    m_list = models_sub.add_parser("list", help="List registered models")
+    m_list.add_argument("--free", action="store_true", help="Show only verified free-tier / zero-cost models")
     m_insp = models_sub.add_parser("inspect", help="Inspect a registered model")
     m_insp.add_argument("model_id")
-    models_sub.add_parser("discover", help="Discover local model files and Ollama models")
+    models_sub.add_parser("discover", help="Discover free models from configured cloud & local providers")
 
     m_plan = models_sub.add_parser("plan-download", help="Plan a Hugging Face model download")
     m_plan.add_argument("repo_id")
     m_plan.add_argument("filename")
     m_plan.add_argument("--size-bytes", type=int, default=0)
 
-    m_dl = models_sub.add_parser("download", help="Download an approved Hugging Face model file")
-    m_dl.add_argument("repo_id")
-    m_dl.add_argument("filename")
-    m_dl.add_argument("--approve", action="store_true", help="Explicitly approve model download")
-
     # route, benchmark, generate, chat
     r_p = ai_sub.add_parser("route", help="Route a task to the best compatible free model")
-    r_p.add_argument("task", help="Task type (e.g. creative_planning, media_inventory)")
-    r_p.add_argument("--policy", choices=[p.value for p in RoutingPolicy], default=RoutingPolicy.RESOURCE_AWARE.value)
+    r_p.add_argument("task", help="Task type (e.g. creative_planning, FAST_RESPONSE)")
+    r_p.add_argument("--policy", choices=[p.value for p in RoutingPolicy], default=RoutingPolicy.FREE_ONLY.value)
     r_p.add_argument("--lang", default="en", help="Required language code (e.g. en, hi)")
 
-    b_p = ai_sub.add_parser("benchmark", help="Run reproducible benchmark against an installed model")
-    b_p.add_argument("model_id")
+    b_p = ai_sub.add_parser("benchmark", help="Run reproducible benchmark against an eligible model")
+    b_p.add_argument("model_id", help="Model ID in format <provider>/<model_id>")
 
-    g_p = ai_sub.add_parser("generate", help="Run single-turn text generation")
+    g_p = ai_sub.add_parser("generate", help="Run single-turn text generation via RAIN Gateway")
+    g_p.add_argument("--provider", default="groq", choices=["groq", "gemini", "openrouter"])
     g_p.add_argument("--model", required=True)
     g_p.add_argument("--prompt", required=True)
 
-    c_p = ai_sub.add_parser("chat", help="Run single-turn chat completion")
+    c_p = ai_sub.add_parser("chat", help="Run single-turn chat completion via RAIN Gateway")
+    c_p.add_argument("--provider", default="groq", choices=["groq", "gemini", "openrouter"])
     c_p.add_argument("--model", required=True)
     c_p.add_argument("--message", required=True)
 
-    # tools
+    # quota, usage, cache, firewall
+    ai_sub.add_parser("quota", help="Show observed provider quota & rate-limit state")
+    ai_sub.add_parser("usage", help="Show recorded AI usage and zero-cost audit summary")
+    cache_p = ai_sub.add_parser("cache", help="Inspect inference cache")
+    cache_sub = cache_p.add_subparsers(dest="cache_cmd", required=True)
+    cache_sub.add_parser("status", help="Show inference cache statistics")
+
+    fw_p = ai_sub.add_parser("firewall", help="Inspect RAIN Zero-Cost Firewall policy")
+    fw_sub = fw_p.add_subparsers(dest="fw_cmd", required=True)
+    fw_sub.add_parser("status", help="Show active firewall policy & credential booleans")
+
+    # tools, skills, memory
     tools_p = ai_sub.add_parser("tools", help="Inspect registered AI tools")
     tools_sub = tools_p.add_subparsers(dest="tools_cmd", required=True)
     tools_sub.add_parser("list", help="List registered tools")
 
-    # skills
     skills_p = ai_sub.add_parser("skills", help="Inspect and validate declarative skills")
     skills_sub = skills_p.add_subparsers(dest="skills_cmd", required=True)
     skills_sub.add_parser("list", help="List skills")
     skills_sub.add_parser("validate", help="Validate all skills against registered tools")
 
-    # memory
     mem_p = ai_sub.add_parser("memory", help="Manage project-isolated AI memory")
     mem_sub = mem_p.add_subparsers(dest="memory_cmd", required=True)
     mem_l = mem_sub.add_parser("list", help="List memory entries for a project")
@@ -85,54 +95,57 @@ def register_ai_subcommands(subparsers: argparse._SubParsersAction[argparse.Argu
     mem_d.add_argument("--approve", action="store_true", help="Confirm deletion")
 
 
-def _default_provider_registry() -> ProviderRegistry:
-    reg = ProviderRegistry()
-    reg.register(OllamaProvider())
-    reg.register(OptionalFreeCloudProvider())
-    return reg
-
-
 def handle_ai_command(args: argparse.Namespace, settings: RainSettings) -> int:
-    """Dispatch `rain ai ...` subcommands."""
+    """Dispatch `rain ai ...` subcommands without ever exposing credentials."""
     hub = ModelHub(settings.workspace_root / ".rain" / "model_hub.db")
     mem = ProjectMemoryStore(settings.workspace_root / ".rain" / "memory.db")
-    prov_reg = _default_provider_registry()
+    gateway = RainCloudGateway(settings)
     tool_reg = build_default_tool_registry([settings.workspace_root])
     skill_reg = SkillRegistry()
     res_mgr = AIResourceManager(settings.workspace_root)
-
-    if args.ai_cmd == "providers":
-        out = [
-            {
-                "health": h.model_dump(mode="json"),
-                "capabilities": prov_reg.get(h.provider_id).capabilities().model_dump(mode="json"),
-            }
-            for h in prov_reg.discover_health()
-        ]
-        print(json.dumps(out, indent=2))
-        return 0
+    cred_bools = get_credential_presence(workspace_root=settings.workspace_root)
 
     if args.ai_cmd == "doctor":
         budget = res_mgr.measure_budget()
-        health = prov_reg.discover_health()
-        models = hub.list_models()
-        skill_vals = skill_reg.validate_all(tool_reg)
         payload = {
+            "ai_mode": settings.ai_mode,
+            "allow_paid_api": settings.allow_paid_api,
+            "allow_paid_fallback": settings.allow_paid_fallback,
+            "allow_cloud_inference": settings.allow_cloud_inference,
+            "allow_local_inference": settings.allow_local_inference,
+            "allow_external_media_upload": settings.allow_external_media_upload,
+            "credentials_configured": cred_bools,
             "resource_budget": budget.model_dump(mode="json"),
-            "providers": [h.model_dump(mode="json") for h in health],
-            "registered_models": len(models),
+            "registered_models": len(hub.list_models()),
             "tools_count": len(tool_reg.list_tools()),
-            "skills_valid": all(v.valid for v in skill_vals),
-            "ai_inference_status": (
-                "AVAILABLE" if any(h.available and h.installed_models for h in health) else "BLOCKED (no local runtime/model installed)"
-            ),
+            "skills_valid": all(v.valid for v in skill_reg.validate_all(tool_reg)),
         }
         print(json.dumps(payload, indent=2))
         return 0
 
+    if args.ai_cmd == "providers":
+        if getattr(args, "prov_cmd", None) == "health":
+            results = [p.health_check().model_dump(mode="json") for p in gateway.providers.values()]
+            print(json.dumps(results, indent=2))
+            return 0
+        out = [
+            {
+                "provider_id": pid,
+                "has_api_key": p.has_api_key,
+                "endpoint": p.endpoint_url,
+                "capabilities": p.capabilities().model_dump(mode="json"),
+            }
+            for pid, p in gateway.providers.items()
+        ]
+        print(json.dumps(out, indent=2))
+        return 0
+
     if args.ai_cmd == "models":
         if args.models_cmd == "list":
-            print(json.dumps([m.model_dump(mode="json") for m in hub.list_models()], indent=2))
+            models = hub.list_models()
+            if args.free:
+                models = [m for m in models if m.account_eligible or m.cost_classification == "zero_local"]
+            print(json.dumps([m.model_dump(mode="json") for m in models], indent=2))
             return 0
         if args.models_cmd == "inspect":
             m = hub.get_model(args.model_id)
@@ -142,50 +155,33 @@ def handle_ai_command(args: argparse.Namespace, settings: RainSettings) -> int:
             print(m.model_dump_json(indent=2))
             return 0
         if args.models_cmd == "discover":
-            local_found = hub.discover_local_models(settings.models_dir)
-            ollama_h = prov_reg.get("ollama").health_check()
-            for name in ollama_h.installed_models:
-                hub.register_model(
-                    ModelRecord(
-                        model_id=f"ollama/{name}",
-                        name=name,
-                        provider="ollama",
-                        file_format="ollama_blob",
-                        installation_status="installed",
-                    )
-                )
-            print(
-                json.dumps(
-                    {
-                        "local_files_discovered": len(local_found),
-                        "ollama_models_discovered": len(ollama_h.installed_models),
-                        "ollama_available": ollama_h.available,
-                    },
-                    indent=2,
-                )
-            )
+            summary: dict[str, dict[str, int]] = {}
+            for pid, prov in gateway.providers.items():
+                if not prov.has_api_key:
+                    continue
+                discovered = prov.discover_models(refresh=True)
+                active_ids: set[str] = set()
+                free_count = 0
+                for dm in discovered:
+                    rec = hub.upsert_cloud_model(dm)
+                    active_ids.add(rec.model_id)
+                    if dm.account_eligible:
+                        free_count += 1
+                hub.mark_deprecated_for_provider(pid, active_ids)
+                gateway.pulse.record_discovery(pid, authenticated=True, available=True, models_count=len(discovered))
+                summary[pid] = {"total_discovered": len(discovered), "verified_free_eligible": free_count}
+            print(json.dumps(summary, indent=2))
             return 0
         if args.models_cmd == "plan-download":
             hf = HuggingFaceClient(allow_network=settings.allow_external_services)
-            plan = hf.plan_download(
-                args.repo_id,
-                args.filename,
-                settings.models_dir,
-                estimated_size_bytes=args.size_bytes,
-            )
+            plan = hf.plan_download(args.repo_id, args.filename, settings.models_dir, estimated_size_bytes=args.size_bytes)
             print(plan.model_dump_json(indent=2))
-            return 0
-        if args.models_cmd == "download":
-            hf = HuggingFaceClient(allow_network=settings.allow_external_services)
-            plan = hf.plan_download(args.repo_id, args.filename, settings.models_dir)
-            saved = hf.download_model(plan, approved=args.approve)
-            print(json.dumps({"downloaded": str(saved)}, indent=2))
             return 0
 
     if args.ai_cmd == "route":
-        router = ModelRouter(res_mgr, prov_reg)
+        router = ModelRouter(res_mgr)
         decision = router.route(
-            RoutingTask(task_type=args.task, required_languages=[args.lang]),
+            RoutingTask(task_type=args.task, required_languages=[args.lang], allow_cloud=settings.allow_cloud_inference),
             hub.list_models(),
             policy=RoutingPolicy(args.policy),
         )
@@ -193,22 +189,63 @@ def handle_ai_command(args: argparse.Namespace, settings: RainSettings) -> int:
         return 0 if not decision.blocked else 1
 
     if args.ai_cmd == "benchmark":
-        rep = run_model_benchmark(prov_reg.get("ollama"), args.model_id)
+        if "/" not in args.model_id:
+            print(json.dumps({"error": "Specify model_id as <provider>/<model_id>"}))
+            return 1
+        pid, mid = args.model_id.split("/", 1)
+        prov = gateway.providers.get(pid)
+        if not prov:
+            print(json.dumps({"error": f"Provider '{pid}' not configured."}))
+            return 1
+        prov.discover_models()
+        rep = run_model_benchmark(prov, mid)
         print(rep.model_dump_json(indent=2))
         return 0 if rep.measurement_status == "measured" else 1
 
     if args.ai_cmd == "generate":
-        ollama = prov_reg.get("ollama")
-        resp = ollama.generate(InferenceRequest(model_id=args.model, prompt=args.prompt))
-        print(resp.model_dump_json(indent=2))
+        gw_res = gateway.execute_with_failover(
+            [(args.provider, args.model)],
+            InferenceRequest(model_id=args.model, prompt=args.prompt),
+            use_cache=False,
+        )
+        print(gw_res.model_dump_json(indent=2))
         return 0
 
     if args.ai_cmd == "chat":
-        ollama = prov_reg.get("ollama")
-        resp = ollama.generate(
-            InferenceRequest(model_id=args.model, messages=[ChatMessage(role="user", content=args.message)])
+        gw_res = gateway.execute_with_failover(
+            [(args.provider, args.model)],
+            InferenceRequest(model_id=args.model, messages=[ChatMessage(role="user", content=args.message)]),
+            use_cache=False,
         )
-        print(resp.model_dump_json(indent=2))
+        print(gw_res.model_dump_json(indent=2))
+        return 0
+
+    if args.ai_cmd == "quota":
+        print(json.dumps([q.model_dump(mode="json") for q in gateway.quota.get_all_states()], indent=2))
+        return 0
+
+    if args.ai_cmd == "usage":
+        print(json.dumps(gateway.cost_tracker.summary(), indent=2))
+        return 0
+
+    if args.ai_cmd == "cache" and args.cache_cmd == "status":
+        print(gateway.cache.stats().model_dump_json(indent=2))
+        return 0
+
+    if args.ai_cmd == "firewall" and args.fw_cmd == "status":
+        print(
+            json.dumps(
+                {
+                    "ai_mode": settings.ai_mode,
+                    "allow_paid_api": settings.allow_paid_api,
+                    "allow_paid_fallback": settings.allow_paid_fallback,
+                    "allow_cloud_inference": settings.allow_cloud_inference,
+                    "allow_external_media_upload": settings.allow_external_media_upload,
+                    "credentials_configured": cred_bools,
+                },
+                indent=2,
+            )
+        )
         return 0
 
     if args.ai_cmd == "tools" and args.tools_cmd == "list":

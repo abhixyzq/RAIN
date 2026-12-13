@@ -34,14 +34,27 @@ class ModelRecord(BaseModel):
     estimated_ram_gb: float = Field(default=2.0, ge=0.0)
     supported_hardware: list[str] = Field(default_factory=lambda: ["cpu", "integrated_gpu"])
     supported_tasks: list[str] = Field(default_factory=lambda: ["text", "structured_json"])
-    context_length: int = Field(default=8192, ge=512)
+    context_length: int = Field(default=8192, ge=1)
     supports_structured_output: bool = False
     supports_tool_calling: bool = False
     supports_vision: bool = False
+    supports_reasoning: bool = False
+    modalities: list[str] = Field(default_factory=lambda: ["text"])
     languages: list[str] = Field(default_factory=lambda: ["en"])
     license: str = "unknown"
     commercial_use: Literal["allowed", "restricted", "non_commercial", "unknown"] = "unknown"
-    installation_status: Literal["installed", "not_installed", "missing_file"] = "not_installed"
+    pricing_known: bool = False
+    input_price_per_token: float | None = None
+    output_price_per_token: float | None = None
+    cost_classification: str = "unverified_cloud"
+    account_eligible: bool = False
+    verification_source: str = ""
+    last_verified_at: str | None = None
+    rate_limit_info: str = ""
+    availability_status: Literal["available", "deprecated", "unavailable"] = "available"
+    privacy_characteristics: str = "local_private"
+    known_limitations: list[str] = Field(default_factory=list)
+    installation_status: Literal["installed", "not_installed", "missing_file", "cloud_remote"] = "not_installed"
     verification_status: Literal["verified", "unverified", "failed"] = "unverified"
     local_path: str | None = None
     sha256: str | None = None
@@ -188,3 +201,49 @@ class ModelHub:
             raise KeyError(f"Model '{model_id}' not found.")
         rec.benchmark_history.append(benchmark_entry)
         return self.register_model(rec)
+
+    def upsert_cloud_model(self, discovered: Any) -> ModelRecord:
+        """Register/refresh a cloud model while preserving historical benchmark records."""
+        full_id = f"{discovered.provider_id}/{discovered.model_id}"
+        existing = self.get_model(full_id)
+        history = existing.benchmark_history if existing else []
+        now = datetime.now(timezone.utc).isoformat()
+        rec = ModelRecord(
+            model_id=full_id,
+            name=discovered.display_name,
+            family=discovered.family,
+            provider=discovered.provider_id,
+            modalities=list(discovered.modalities),
+            supported_tasks=list(discovered.modalities),
+            context_length=discovered.context_length,
+            supports_structured_output=discovered.supports_structured_output,
+            supports_tool_calling=discovered.supports_tool_calling,
+            supports_vision=("image" in discovered.modalities or "video" in discovered.modalities),
+            supports_reasoning=discovered.supports_reasoning,
+            languages=["en", "hi"],
+            pricing_known=discovered.pricing_known,
+            input_price_per_token=discovered.input_price_per_token,
+            output_price_per_token=discovered.output_price_per_token,
+            cost_classification=discovered.cost_classification.value,
+            account_eligible=discovered.account_eligible,
+            verification_source=f"{discovered.provider_id}_models_api",
+            last_verified_at=now,
+            rate_limit_info=discovered.free_tier_conditions,
+            availability_status="available",
+            privacy_characteristics=f"cloud_provider:{discovered.provider_id}",
+            installation_status="cloud_remote",
+            verification_status="verified" if discovered.account_eligible else "unverified",
+            estimated_ram_gb=0.0,
+            benchmark_history=history,
+        )
+        return self.register_model(rec)
+
+    def mark_deprecated_for_provider(self, provider_id: str, active_full_ids: set[str]) -> int:
+        """Mark previously discovered cloud models absent from latest API listing as deprecated."""
+        count = 0
+        for rec in self.list_models():
+            if rec.provider == provider_id and rec.model_id not in active_full_ids and rec.availability_status != "deprecated":
+                rec.availability_status = "deprecated"
+                self.register_model(rec)
+                count += 1
+        return count

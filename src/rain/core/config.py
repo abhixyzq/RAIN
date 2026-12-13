@@ -61,6 +61,14 @@ class RainSettings(BaseModel):
     allow_auto_model_download: bool = False
     max_proxy_width: int = Field(default=1280, ge=320, le=3840)
 
+    # Phase 03.2 AI Policy & Cloud Settings
+    ai_mode: Literal["FREE_ONLY", "LOCAL_ONLY", "HYBRID_FREE"] = "FREE_ONLY"
+    allow_paid_api: bool = False
+    allow_paid_fallback: bool = False
+    allow_cloud_inference: bool = False
+    allow_local_inference: bool = True
+    allow_external_media_upload: bool = False
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _normalize_log_level(cls, value: str) -> str:
@@ -120,6 +128,12 @@ def load_settings(env_file: Path | None = None, workspace_root: Path | None = No
         "RAIN_ALLOW_EXTERNAL_SERVICES": "allow_external_services",
         "RAIN_ALLOW_AUTO_MODEL_DOWNLOAD": "allow_auto_model_download",
         "RAIN_MAX_PROXY_WIDTH": "max_proxy_width",
+        "RAIN_AI_MODE": "ai_mode",
+        "RAIN_ALLOW_PAID_API": "allow_paid_api",
+        "RAIN_ALLOW_PAID_FALLBACK": "allow_paid_fallback",
+        "RAIN_ALLOW_CLOUD_INFERENCE": "allow_cloud_inference",
+        "RAIN_ALLOW_LOCAL_INFERENCE": "allow_local_inference",
+        "RAIN_ALLOW_EXTERNAL_MEDIA_UPLOAD": "allow_external_media_upload",
     }
     for env_key, field_name in mapping.items():
         val = _get(env_key)
@@ -127,3 +141,20 @@ def load_settings(env_file: Path | None = None, workspace_root: Path | None = No
             payload[field_name] = val
 
     return RainSettings.model_validate(payload)
+
+
+def get_credential_presence(env_file: Path | None = None, workspace_root: Path | None = None) -> dict[str, bool]:
+    """Return boolean-only availability indicators for configured API keys (never returns values)."""
+    root = (workspace_root or Path.cwd()).resolve()
+    env_path = env_file if env_file is not None else root / ".env"
+    file_values = _parse_env_file(env_path)
+    keys = ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY")
+    return {k: bool((os.environ.get(k) or file_values.get(k) or "").strip()) for k in keys}
+
+
+def get_secret_value(key_name: str, env_file: Path | None = None, workspace_root: Path | None = None) -> str:
+    """Retrieve a runtime credential from os.environ or .env without storing it in settings."""
+    root = (workspace_root or Path.cwd()).resolve()
+    env_path = env_file if env_file is not None else root / ".env"
+    file_values = _parse_env_file(env_path)
+    return (os.environ.get(key_name) or file_values.get(key_name) or "").strip()

@@ -216,3 +216,39 @@ def generate_structured_with_repair(
     raise StructuredOutputError(
         f"Structured output failed after {max_repairs + 1} attempts: {last_error}"
     )
+
+
+def validate_plan_against_project(plan: EditingPlan, project: Any) -> ValidationResult:
+    """Verify an AI-generated EditingPlan against actual project media assets and durations."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    known_asset_ids = {m.asset_id for m in project.media_references}
+    known_paths = {m.file_path for m in project.media_references}
+    total_video_dur = sum(
+        (m.duration_seconds or 0.0) for m in project.media_references if m.media_type == "video"
+    )
+
+    if plan.intent.constraints.target_duration_seconds:
+        req_dur = plan.intent.constraints.target_duration_seconds
+        if total_video_dur > 0 and req_dur > total_video_dur:
+            warnings.append(
+                f"Requested duration ({req_dur:.1f}s) exceeds available raw video footage ({total_video_dur:.1f}s)."
+            )
+
+    for instr in plan.instructions:
+        if instr.operation in {"add_clip", "trim_clip", "split_clip"} and instr.target_id:
+            if instr.target_id not in known_asset_ids and instr.target_id not in known_paths:
+                # Also check timeline clip IDs
+                tl_clip_ids = {c.id for t in project.get_active_timeline().tracks for c in t.clips}
+                if instr.target_id not in tl_clip_ids:
+                    errors.append(
+                        f"Step {instr.step_index} references unknown asset/clip '{instr.target_id}'."
+                    )
+        if not instr.supported_in_current_phase or instr.operation == "unsupported_future_step":
+            warnings.append(f"Step {instr.step_index} requires future capability: {instr.notes or instr.operation}")
+
+    if plan.unsupported_requests:
+        warnings.append(f"Unsupported requested features flagged: {plan.unsupported_requests}")
+
+    return ValidationResult(valid=not errors, errors=errors, warnings=warnings)

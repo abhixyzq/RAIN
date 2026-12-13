@@ -21,16 +21,33 @@ class RoutingPolicy(str, Enum):
     RESOURCE_AWARE = "resource_aware"
 
 
+class RoutingCategory(str, Enum):
+    """Dynamic Phase 03.2 task routing categories."""
+
+    FAST_RESPONSE = "FAST_RESPONSE"
+    ADVANCED_REASONING = "ADVANCED_REASONING"
+    CREATIVE_DIRECTION = "CREATIVE_DIRECTION"
+    SCRIPT_WRITING = "SCRIPT_WRITING"
+    TIMELINE_PLANNING = "TIMELINE_PLANNING"
+    STRUCTURED_GENERATION = "STRUCTURED_GENERATION"
+    VISUAL_ANALYSIS = "VISUAL_ANALYSIS"
+    AUDIO_ANALYSIS = "AUDIO_ANALYSIS"
+    QUALITY_INSPECTION = "QUALITY_INSPECTION"
+    ERROR_CORRECTION = "ERROR_CORRECTION"
+
+
 class RoutingTask(BaseModel):
     """Task requirements used by the router to select a compatible model."""
 
     task_type: str = "creative_planning"
+    category: RoutingCategory = RoutingCategory.CREATIVE_DIRECTION
     requires_structured_output: bool = True
     requires_tool_calling: bool = False
     requires_vision: bool = False
     required_languages: list[str] = Field(default_factory=lambda: ["en"])
     min_context_length: int = 4096
-    privacy_sensitive: bool = True
+    privacy_sensitive: bool = False
+    allow_cloud: bool = True
 
 
 class RejectedCandidate(BaseModel):
@@ -80,11 +97,21 @@ class ModelRouter:
         for model in candidates:
             reasons_rej: list[str] = []
 
-            if model.installation_status != "installed":
+            if model.installation_status not in {"installed", "cloud_remote"}:
                 reasons_rej.append(f"Not installed (status={model.installation_status}).")
+            if model.availability_status != "available":
+                reasons_rej.append(f"Model unavailable (status={model.availability_status}).")
 
             # Provider cost & privacy checks
             is_local_provider = model.provider in {"ollama", "local_file", "llama_cpp", "openvino"}
+            if not is_local_provider:
+                if not task.allow_cloud:
+                    reasons_rej.append("Cloud models disabled for this task.")
+                if not model.account_eligible or model.cost_classification != CostClassification.FREE_TIER_VERIFIED.value:
+                    reasons_rej.append(
+                        f"Cloud model not verified free-tier eligible (cost={model.cost_classification}, eligible={model.account_eligible})."
+                    )
+
             if policy in {RoutingPolicy.LOCAL_ONLY, RoutingPolicy.PRIVACY_FIRST} and not is_local_provider:
                 reasons_rej.append(f"Remote provider '{model.provider}' disallowed by {policy.value}.")
             if task.privacy_sensitive and not is_local_provider:
@@ -114,31 +141,42 @@ class ModelRouter:
             if missing_langs:
                 reasons_rej.append(f"Missing required language support: {missing_langs}.")
 
-            fits, ram_msg = self.resource_manager.can_fit_model(model.estimated_ram_gb, active_budget)
-            if not fits:
-                reasons_rej.append(ram_msg)
+            if is_local_provider:
+                fits, ram_msg = self.resource_manager.can_fit_model(model.estimated_ram_gb, active_budget)
+                if not fits:
+                    reasons_rej.append(ram_msg)
+            else:
+                ram_msg = "Remote cloud execution (0 GB local model RAM)."
 
             if reasons_rej:
                 rejected.append(RejectedCandidate(model_id=model.model_id, reasons=reasons_rej))
                 continue
 
-            # Score eligible models
+            # Score eligible models dynamically by category, benchmarks, and latency
             score = 100.0
             reasons_ok: list[str] = [ram_msg]
             if is_local_provider:
                 score += 20.0
                 reasons_ok.append("Local zero-cost execution.")
+            else:
+                score += 10.0
+                reasons_ok.append(f"Verified zero-cost cloud ({model.provider}).")
             if model.verification_status == "verified":
                 score += 15.0
-                reasons_ok.append("Verified model integrity.")
+                reasons_ok.append("Verified eligibility/integrity.")
+            if task.category in {
+                RoutingCategory.ADVANCED_REASONING,
+                RoutingCategory.CREATIVE_DIRECTION,
+                RoutingCategory.QUALITY_INSPECTION,
+            } and model.supports_reasoning:
+                score += 15.0
+                reasons_ok.append("Supports reasoning for complex task.")
+            if task.category == RoutingCategory.FAST_RESPONSE and model.provider == "groq":
+                score += 15.0
+                reasons_ok.append("High-speed LPU inference suited for FAST_RESPONSE.")
             if model.benchmark_history:
                 score += 10.0
                 reasons_ok.append("Has recorded benchmark history.")
-            if policy == RoutingPolicy.QUALITY_FIRST:
-                score += min(30.0, model.estimated_ram_gb * 3.0)
-            else:
-                # Resource-aware prefers lower RAM footprint
-                score += max(0.0, 20.0 - model.estimated_ram_gb * 2.0)
 
             eligible.append((score, model, reasons_ok))
 
