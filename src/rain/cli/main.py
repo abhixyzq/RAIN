@@ -10,6 +10,7 @@ from typing import Any
 
 from rain import __version__
 from rain.cli.ai_commands import handle_ai_command, register_ai_subcommands
+from rain.cli.director_commands import handle_director_command, register_director_subcommands
 from rain.cli.vision_commands import handle_vision_command, register_vision_subcommands
 from rain.core.config import RainSettings, load_settings
 from rain.core.logging import configure_logging, get_logger
@@ -188,6 +189,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_ai_subcommands(subparsers)
     # vision commands (Phase 04)
     register_vision_subcommands(subparsers)
+    # director commands (Phase 05)
+    register_director_subcommands(subparsers)
 
     return parser
 
@@ -279,6 +282,8 @@ def main(argv: list[str] | None = None) -> int:
             return handle_ai_command(args, settings)
         if args.command == "vision":
             return handle_vision_command(args, settings)
+        if args.command == "director":
+            return handle_director_command(args, settings)
 
         if args.command == "render":
             proj = load_project(args.project)
