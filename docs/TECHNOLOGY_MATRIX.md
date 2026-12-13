@@ -26,4 +26,5 @@ Evaluation of candidate technologies based on verified compatibility, Windows/Li
 | **Audio** | FFmpeg 9.0.2 Audio DSP + SciPy/NumPy | GPLv3 / BSD | **Selected (Installed & Verified)** | Powers Phase 08 signal analysis, restoration, beat detection, mixing, ducking, mastering, and subtitle burn-in offline. |
 | **Audio** | Kokoro / Indic Parler-TTS / Piper | Apache-2.0 / MIT | **Approval-Gated (`BLOCKED` on host)** | Registered in `VoiceRegistry` with licenses/sizes; requires explicit user approval before weight download. |
 | **Generative** | FLUX.1 / SDXL / Wan / LTX-Video | Various | **Hardware-Gated** | **Unsupported locally on current 16 GB iGPU host** without heavy quantization or cloud; gated behind VRAM checks. |
-| **Motion** | Motion Canvas / Manim | MIT | **Selected (Phase 06)** | Node.js `v24.11.1` is installed for Motion Canvas; Manim for programmatic 2D/math animation. |
+| **Motion** | Pillow (`PIL`) + OpenCV + FFmpeg | HPND / Apache-2.0 / GPLv3 | **Selected (Installed & Verified)** | Powers Phase 09 layered RGBA motion compositions, kinetic typography (`Nirmala.ttc`), vector shapes, particles, and 2D VFX (`raqm` HarfBuzz `false` on host). |
+| **3D / VFX** | Blender / Blender API | GPLv3 | **Approval-Gated (`BLOCKED` on host)** | `blender` not installed on host; `Scene3DSpec` contract ready, execution `BLOCKED`. |

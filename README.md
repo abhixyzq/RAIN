@@ -4,7 +4,7 @@
 
 RAIN is an autonomous, local-first, zero-mandatory-cost AI video production and editing studio. It is designed to understand natural language instructions, analyze raw footage, make structured creative decisions, and produce professionally edited videos with editable, non-destructive timelines.
 
-> **Current Status:** Phase 08 (v0.8.0) — Professional Audio Engineering (Signal Analysis, FFmpeg DSP Restoration, Spectral-Flux Beat Detection & Sync, Procedural SFX, Multi-Track Mixing, Speech Ducking, EBU R128 Mastering), Subtitles (SRT/VTT/ASS/JSON + Burn-In), Multilingual Voice Normalization, and Approval-Gated TTS/STT Registry.
+> **Current Status:** Phase 09 (v0.9.0) — Motion Graphics (`rain.motion`), 10 Easing Modes, AST-Safe Procedural Animation, English/Hindi Kinetic Typography, Vector Shapes & SVG Sanitizer, Seeded Particles, Audio-Reactive Graphics, VFX Node Graph (`rain.vfx`), Transparent Alpha MOV, Targeted Revisions, and Approval-Gated Blender 3D Backend.
 
 ---
 
