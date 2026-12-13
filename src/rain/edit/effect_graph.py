@@ -62,6 +62,21 @@ def compile_clip_video_filters(
         elif etype == "text_overlay":
             params = TextOverlayParams.model_validate(p)
             filters.append(build_drawtext_filter(params))
+        elif etype == "tracked_text":
+            from rain.visual.visual_effects import build_tracked_drawtext_filter
+
+            filters.append(
+                build_tracked_drawtext_filter(
+                    str(p.get("text", "RAIN")),
+                    timestamps=[float(t) for t in p.get("timestamps", [0.0])],
+                    x_coords=[float(x) for x in p.get("x_coords", [40.0])],
+                    y_coords=[float(y) for y in p.get("y_coords", [40.0])],
+                    offset_x=int(p.get("offset_x", 0)),
+                    offset_y=int(p.get("offset_y", -40)),
+                    font_size=int(p.get("font_size", 36)),
+                    font_color=str(p.get("font_color", "white")),
+                )
+            )
         elif etype == "fade_in":
             d = float(p.get("duration", 0.5))
             filters.append(f"fade=t=in:st=0:d={d:.3f}")

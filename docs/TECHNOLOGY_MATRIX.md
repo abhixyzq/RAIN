@@ -16,7 +16,8 @@ Evaluation of candidate technologies based on verified compatibility, Windows/Li
 | **Video** | DaVinci Resolve Free | Proprietary (Free) | **Implemented (`rain.bridge.resolve_interchange`)** | Exports OTIO + CMX 3600 EDL for DaVinci Resolve Free; never assumes Studio-only scripting or codecs. |
 | **Video** | OpenColorIO (OCIO) | BSD-3-Clause | **Optional (`UNVERIFIED` on host)** | Pure-Python Rec.709 / sRGB / Rec.2020 color-space spec active; `PyOpenColorIO` not installed on host. |
 | **Video** | Blender / Blender API | GPLv3 | **Optional (Phase 06)** | 3D motion graphics/VFX when installed; not currently installed on host. |
-| **AI Runtime** | ONNX Runtime + OpenVINO | MIT / Apache-2.0 | **Selected (Phase 03)** | Native acceleration on Intel Iris Xe iGPU & CPU without CUDA. |
+| **AI Runtime** | ONNX Runtime + OpenVINO | MIT / Apache-2.0 | **Approval-Gated (`BLOCKED` on host)** | Not yet installed on host; `VisualModelRegistry` keeps ONNX CV models (`RT-DETR`, `Grounding DINO`, `SAM 2.1`, `Depth Anything V2`, `RVM`) `BLOCKED` until approved. |
+| **Vision** | OpenCV (`cv2`) + NumPy | Apache-2.0 / BSD | **Selected (Installed & Verified)** | Powers Phase 07 classical detection, MOT, LK optical flow, ORB+RANSAC planar tracking, GrabCut/ChromaKey, rotoscoping, and Telea inpainting offline. |
 | **AI Runtime** | Ollama / llama.cpp (GGUF) | MIT | **Selected (Provider Implemented)** | Local LLM inference via `rain.ai.providers.ollama`; runtime not yet installed on host. |
 | **AI Runtime** | huggingface_hub | Apache-2.0 | **Selected (Installed 0.36.2)** | Anonymous metadata/license inspection and approval-gated GGUF/safetensors downloads. |
 | **AI Runtime** | LangGraph | MIT | **Deferred (Optional)** | Replaced in Phase 03 core by lightweight independent `ControlledAgentRunner`. |

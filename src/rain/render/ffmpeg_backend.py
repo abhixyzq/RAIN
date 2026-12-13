@@ -15,7 +15,7 @@ from rain.media.ffmpeg import FfmpegExecutionError, FfmpegRunner
 from rain.media.hwaccel import test_hardware_acceleration
 from rain.media.scanner import inspect_media_file
 from rain.render.base import RenderBackend, RenderResult, UnsupportedRenderOperationError
-from rain.timeline.models import PHASE_06_EXECUTABLE_EFFECTS, Clip, Project, Timeline, Transition
+from rain.timeline.models import PHASE_07_EXECUTABLE_EFFECTS, Clip, Project, Timeline, Transition
 from rain.timeline.operations import TimelineValidationError, validate_timeline
 
 logger = get_logger("render.ffmpeg")
@@ -45,7 +45,7 @@ class FfmpegRenderBackend(RenderBackend):
         for track in timeline.tracks:
             for clip in track.clips:
                 for eff in clip.effects:
-                    if eff.enabled and eff.effect_type not in PHASE_06_EXECUTABLE_EFFECTS:
+                    if eff.enabled and eff.effect_type not in PHASE_07_EXECUTABLE_EFFECTS:
                         errors.append(
                             f"Unsupported effect '{eff.effect_type}' on clip '{clip.name}' for FFmpeg renderer."
                         )

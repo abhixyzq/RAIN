@@ -13,6 +13,7 @@ from rain.cli.ai_commands import handle_ai_command, register_ai_subcommands
 from rain.cli.director_commands import handle_director_command, register_director_subcommands
 from rain.cli.edit_commands import handle_edit_command, register_edit_subcommands
 from rain.cli.vision_commands import handle_vision_command, register_vision_subcommands
+from rain.cli.visual_commands import handle_visual_command, register_visual_subcommands
 from rain.core.config import RainSettings, load_settings
 from rain.core.logging import configure_logging, get_logger
 from rain.media.proxy import ProxyProfile, create_proxy
@@ -194,6 +195,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_director_subcommands(subparsers)
     # edit commands (Phase 06)
     register_edit_subcommands(subparsers)
+    # visual commands (Phase 07)
+    register_visual_subcommands(subparsers)
 
     return parser
 
@@ -289,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
             return handle_director_command(args, settings)
         if args.command == "edit":
             return handle_edit_command(args, settings)
+        if args.command == "visual":
+            return handle_visual_command(args, settings)
 
         if args.command == "render":
             proj = load_project(args.project)

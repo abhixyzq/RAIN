@@ -133,7 +133,10 @@ PHASE_06_EXECUTABLE_EFFECTS: set[str] = PHASE_02_EXECUTABLE_EFFECTS | {
     "audio_loudnorm",
     "audio_pan",
 }
-KNOWN_SCHEMA_EFFECTS: set[str] = PHASE_06_EXECUTABLE_EFFECTS | {
+PHASE_07_EXECUTABLE_EFFECTS: set[str] = PHASE_06_EXECUTABLE_EFFECTS | {
+    "tracked_text",
+}
+KNOWN_SCHEMA_EFFECTS: set[str] = PHASE_07_EXECUTABLE_EFFECTS | {
     "gaussian_blur",
     "chroma_key",
     "speed_ramp",

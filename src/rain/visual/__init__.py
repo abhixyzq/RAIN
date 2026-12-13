@@ -1,0 +1,41 @@
+"""RAIN Visual Intelligence package (Phase 07)."""
+
+from rain.visual.schemas import (
+    AlphaMatte,
+    BoundingBox,
+    DepthMap,
+    MaskKeyframe,
+    ObjectDetection,
+    ObjectTrack,
+    OcclusionEvent,
+    OcrObservation,
+    PlanarTrackResult,
+    ReframingCropFrame,
+    ReframingPlan,
+    SegmentationMask,
+    SubjectProfile,
+    TrackingConfidence,
+    TrackingPoint,
+    VisualAnalysisProvenance,
+    VisualEffectSpecification,
+)
+
+__all__ = [
+    "AlphaMatte",
+    "BoundingBox",
+    "DepthMap",
+    "MaskKeyframe",
+    "ObjectDetection",
+    "ObjectTrack",
+    "OcclusionEvent",
+    "OcrObservation",
+    "PlanarTrackResult",
+    "ReframingCropFrame",
+    "ReframingPlan",
+    "SegmentationMask",
+    "SubjectProfile",
+    "TrackingConfidence",
+    "TrackingPoint",
+    "VisualAnalysisProvenance",
+    "VisualEffectSpecification",
+]

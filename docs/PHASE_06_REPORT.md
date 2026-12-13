@@ -12,7 +12,7 @@ Phase 06 upgrades RAIN into a non-destructive, deterministic, hardware-accelerat
 
 ## 2. Implemented Subsystems
 
-- **Executable Effect System (`rain.edit.effects`, `rain.edit.effect_graph`):** 12 registered effects (`rain edit doctor`: `effects_count: 12`, `transitions_count: 15`, `aspect_presets: ["16:9", "9:16", "1:1", "21:9", "4:5"]`), ordered effect stacks, serialization/restore, and safe FFmpeg filtergraph compilation.
+- **Executable Effect System (`rain.edit.effects`, `rain.edit.effect_graph`):** 12 registered `EffectRegistry` definitions (`fade_in`, `fade_out`, `color_correction`, `color_grade`, `lut_3d`, `keyframed_zoom`, `keyframed_opacity`, `stabilize`, `freeze_frame`, `text_overlay`, `audio_loudnorm`, `audio_pan`) plus 3 baseline identifiers (`volume`, `scale`, `crop`) in `PHASE_06_EXECUTABLE_EFFECTS` (15 total). `rain edit doctor` reports `effects_count: 12`, `transitions_count: 15`, `aspect_presets: ["16:9", "9:16", "1:1", "21:9", "4:5"]`.
 - **Keyframe Engine (`rain.edit.keyframes`):** `linear`, `step`, `ease_in`, `ease_out`, `ease_in_out`, and `bezier` interpolation with FFmpeg `between(t,...)` expression generation.
 - **Transitions (`rain.edit.transitions`):** 15 mapped FFmpeg `xfade` transitions + `acrossfade` audio crossfades with handle validation.
 - **Color Science (`rain.edit.color_correction`, `color_grading`, `color_scopes`, `color_matching`, `color_management`):** Primary correction, prompt-driven grading, validated `.cube` 3D LUTs, OpenCV 32-bin color scopes, automatic frame color matching, and honest `Rec.709` SDR vs `PyOpenColorIO` (`UNVERIFIED`) reporting.
@@ -40,5 +40,7 @@ Phase 06 upgrades RAIN into a non-destructive, deterministic, hardware-accelerat
 ## 4. Honest Limitations (`UNVERIFIED` / `PARTIAL`)
 
 - **OpenColorIO HDR Mastering:** `UNVERIFIED` — `PyOpenColorIO` is not installed on the host.
-- **MLT / Kdenlive / DaVinci Resolve Free Live Opening:** `PARTIAL` — XML/OTIO/EDL files are generated and structurally verified, but `melt`, `kdenlive`, and DaVinci Resolve Free are not installed on the host for live GUI import testing.
+- **MLT / Kdenlive / DaVinci Resolve Free Live Opening:** `PARTIAL` — XML/OTIO/EDL files are generated and structurally verified, but `melt`, `kdenlive`, and DaVinci Resolve Free are not installed on the host for live GUI playback or import testing.
 - **Optical-Flow Frame Interpolation:** Not implemented (`setpts` frame drop/duplication is used instead).
+- **Demo Duration & AI API Usage (Audit Note):** The Phase 06 persisted demonstration (`v1_pro_1080p.mp4` / `v2_pro_revised_1080p.mp4`) is `4.5s` (shorter than a 20–30s production showcase) and used deterministic `prompt_to_color_grade` + `apply_prompt_revision` (0 cloud API calls, `$0.00`).
+- **Frame-Level Visual Verification (OpenCV):** Inspected `v1_pro_1080p.mp4` vs `v2_pro_revised_1080p.mp4`: frame 0 BGR mean shifted from `[113.68, 129.64, 130.99]` to `[107.36, 129.51, 137.55]`, and mid-transition frame 67 showed a mean absolute pixel difference of `55.48` (confirming real color-grade + transition changes).

@@ -4,7 +4,7 @@
 
 RAIN is an autonomous, local-first, zero-mandatory-cost AI video production and editing studio. It is designed to understand natural language instructions, analyze raw footage, make structured creative decisions, and produce professionally edited videos with editable, non-destructive timelines.
 
-> **Current Status:** Phase 06 (v0.6.0) — Executable Professional Editing, Color Science & `.cube` LUTs, Color Scopes & Matching, `xfade`/`acrossfade` Transitions, Keyframes, Time Remapping, 2-Pass VidStab Stabilization, Multi-Layer Compositing, Devanagari/English Text Overlays, Advanced Timeline Ops, and MLT/Kdenlive/Resolve Interchange.
+> **Current Status:** Phase 07 (v0.7.0) — Advanced Visual Intelligence, Multi-Object Tracking, Lucas-Kanade Point Tracking, Planar Homography Tracking, Classical Segmentation & Rotoscoping, Subject-Aware Vertical Reframing, Selective Effects, and Approval-Gated AI CV Model Registry.
 
 ---
 
