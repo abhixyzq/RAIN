@@ -14,6 +14,7 @@ from rain.cli.audio_commands import handle_audio_command, handle_voice_command, 
 from rain.cli.director_commands import handle_director_command, register_director_subcommands
 from rain.cli.motion_commands import handle_motion_command, handle_vfx_command, register_motion_and_vfx_subcommands
 from rain.cli.edit_commands import handle_edit_command, register_edit_subcommands
+from rain.cli.generate_commands import handle_generate_command, register_generate_subcommands
 from rain.cli.vision_commands import handle_vision_command, register_vision_subcommands
 from rain.cli.visual_commands import handle_visual_command, register_visual_subcommands
 from rain.core.config import RainSettings, load_settings
@@ -203,6 +204,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_audio_and_voice_subcommands(subparsers)
     # motion & vfx commands (Phase 09)
     register_motion_and_vfx_subcommands(subparsers)
+    # generate commands (Phase 10)
+    register_generate_subcommands(subparsers)
 
     return parser
 
@@ -308,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
             return handle_motion_command(args, settings)
         if args.command == "vfx":
             return handle_vfx_command(args, settings)
+        if args.command == "generate":
+            return handle_generate_command(args, settings)
 
         if args.command == "render":
             proj = load_project(args.project)
