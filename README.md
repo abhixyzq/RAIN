@@ -4,7 +4,7 @@
 
 RAIN is an autonomous, local-first, zero-mandatory-cost AI video production and editing studio. It is designed to understand natural language instructions, analyze raw footage, make structured creative decisions, and produce professionally edited videos with editable, non-destructive timelines.
 
-> **Current Status:** Phase 10 (v0.10.0) — Generative AI & Procedural Hybrid Production (`rain.generate`), Zero-Cost Generation Firewall, Procedural Studio Image/Video/Audio Generation, Reference Consistency, Classical Enhancement, ComfyUI Workflow Gate, Job Engine & Provenance, and `rain generate` CLI.
+> **Current Status:** Phase 11 (v0.11.0) — Autonomous Multi-Agent Production Orchestration (`rain.orchestration`), Empty-Output Failover Fix, Adaptive Token Budgeting, Stateful SQLite Checkpointing & Recovery, Scoped Permissions, Causal AI-to-Render Traceability, and `rain agent` / `rain workflow` / `rain produce` CLI.
 
 ---
 

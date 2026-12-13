@@ -62,6 +62,7 @@ class UsageMetrics(BaseModel):
 
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    reasoning_tokens: int | None = None
     total_tokens: int | None = None
     latency_ms: float = 0.0
     first_token_ms: float | None = None

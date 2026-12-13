@@ -128,7 +128,7 @@ class RainCloudGateway:
             )
             if use_cache:
                 cached = self.cache.get(cache_key, project_id=project_id)
-                if cached is not None:
+                if cached is not None and ((cached.content or "").strip() or cached.tool_calls):
                     attempts.append(FailoverAttempt(provider_id=provider_id, model_id=model_id, success=True, latency_ms=0.0))
                     return GatewayResult(response=cached, cache_hit=True, attempts=attempts)
 
@@ -136,6 +136,20 @@ class RainCloudGateway:
             try:
                 resp = provider.generate(req, cancel_event=cancel_event)
                 lat_ms = round((time.monotonic() - t0) * 1000.0, 2)
+                if not (resp.content or "").strip() and not resp.tool_calls:
+                    attempts.append(
+                        FailoverAttempt(
+                            provider_id=provider_id,
+                            model_id=resp.model_id,
+                            success=False,
+                            latency_ms=lat_ms,
+                            error=(
+                                f"Empty visible output (finish_reason={resp.finish_reason}, "
+                                f"reasoning_tokens={resp.usage.reasoning_tokens}); failing over."
+                            ),
+                        )
+                    )
+                    continue
                 self.pulse.record_success(provider_id, lat_ms)
                 self.quota.record_request(
                     provider_id,

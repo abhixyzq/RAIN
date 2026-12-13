@@ -122,7 +122,10 @@ class OpenRouterProvider(BaseCloudProvider):
                 modalities=modalities,
                 supports_structured_output=("structured_outputs" in supported_params or "response_format" in supported_params),
                 supports_tool_calling=("tools" in supported_params),
-                supports_reasoning=("reasoning" in supported_params or "r1" in mid.lower() or "qwen" in mid.lower()),
+                supports_reasoning=(
+                    "reasoning" in supported_params
+                    or any(k in mid.lower() for k in ("r1", "qwen", "reasoning", "nemotron", "thinking"))
+                ),
                 pricing_known=pricing_known,
                 input_price_per_token=p_in,
                 output_price_per_token=p_out,
@@ -207,6 +210,7 @@ class OpenRouterProvider(BaseCloudProvider):
                     parsed_json = obj
             except json.JSONDecodeError:
                 pass
+        det = usage_raw.get("completion_tokens_details") or {}
         return InferenceResponse(
             model_id=actual_model,
             provider_id="openrouter",
@@ -216,6 +220,7 @@ class OpenRouterProvider(BaseCloudProvider):
             usage=UsageMetrics(
                 prompt_tokens=usage_raw.get("prompt_tokens"),
                 completion_tokens=usage_raw.get("completion_tokens"),
+                reasoning_tokens=det.get("reasoning_tokens"),
                 total_tokens=usage_raw.get("total_tokens"),
                 latency_ms=latency_ms,
             ),
