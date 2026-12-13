@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=65.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rain-studio"
+version = "0.1.0"
+description = "RAIN — Rendering & Artificial Intelligence Network: Autonomous, local-first, zero-mandatory-cost AI video production studio."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "RAIN Contributors" },
+]
+keywords = ["video-editing", "ai", "multimedia", "ffmpeg", "opentimelineio", "local-first"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "pydantic>=2.7,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9.0",
+]
+timeline = [
+    "opentimelineio>=0.16.0",
+]
+api = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+]
+ai-intel-igpu = [
+    "onnxruntime>=1.18.0",
+    "openvino>=2024.0.0",
+]
+
+[project.scripts]
+rain = "rain.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v --tb=short"

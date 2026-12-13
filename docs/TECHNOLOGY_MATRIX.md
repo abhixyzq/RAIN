@@ -1,0 +1,26 @@
+# RAIN — Technology Matrix
+
+Evaluation of candidate technologies based on verified compatibility, Windows/Linux support, licensing, and hardware fit on the current host (Windows 11, Intel Core i5-1335U, Intel Iris Xe, 15.69 GB RAM, no CUDA).
+
+| Domain | Technology | License | Status / Decision | Justification |
+| :--- | :--- | :--- | :--- | :--- |
+| **Core** | Python 3.11 | PSF | **Selected (Installed)** | Installed (`3.11.9`); broad AI/media ecosystem support. |
+| **Core** | Pydantic v2 | MIT | **Selected (Phase 01)** | Rust-backed validation, Python 3.11 native, FastAPI compatible. |
+| **Core** | FastAPI | MIT | **Selected (Phase 06)** | Lightweight local API server for RAIN Studio UI. |
+| **Core** | OpenTimelineIO | Apache-2.0 | **Selected (Phase 02)** | Official Python 3.11 Windows wheels; canonical NLE timeline interchange. |
+| **Core** | SQLite | Public Domain | **Selected (Phase 02+)** | Zero-config local project & metadata database. |
+| **Core** | PostgreSQL | PostgreSQL | **Optional** | Only for multi-user/server deployments; not required locally. |
+| **Video** | FFmpeg / FFprobe | GPLv3 (full build) | **Selected (Installed)** | Installed (`9.0.2-full_build`); supports QSV, D3D11VA, libx264/x265, SVT-AV1, whisper. |
+| **Video** | Kdenlive / MLT XML | GPLv3 / LGPLv2.1 | **Adapter (Phase 02)** | Generate `.kdenlive` MLT XML in pure Python; avoid fragile Windows SWIG bindings. |
+| **Video** | PySceneDetect | BSD-3-Clause | **Selected (Phase 03)** | Lightweight CPU scene boundary detection. |
+| **Video** | DaVinci Resolve Free | Proprietary (Free) | **Optional Bridge** | Export OTIO/XML timelines; never assume Studio-only scripting or codecs. |
+| **Video** | Blender / Blender API | GPLv3 | **Optional (Phase 06)** | 3D motion graphics/VFX when installed; not currently installed on host. |
+| **AI Runtime** | ONNX Runtime + OpenVINO | MIT / Apache-2.0 | **Selected (Phase 03)** | Native acceleration on Intel Iris Xe iGPU & CPU without CUDA. |
+| **AI Runtime** | Ollama / llama.cpp (GGUF) | MIT | **Selected (Phase 05)** | Local LLM inference using quantized GGUF models within 16 GB RAM budget. |
+| **AI Runtime** | LangGraph | MIT | **Selected (Phase 05)** | Deterministic, bounded state-machine orchestration for agent roles. |
+| **AI Runtime** | FAISS | MIT | **Selected (Phase 03/05)** | Fast local vector similarity search for semantic footage retrieval. |
+| **Audio** | Faster-Whisper / WhisperX | MIT / BSD-4 | **Selected (Phase 04)** | Efficient CTranslate2 CPU/OpenVINO transcription + word timestamps. |
+| **Audio** | Librosa / Pedalboard | ISC / GPLv3 | **Selected (Phase 04)** | Beat detection and studio-grade audio DSP. |
+| **Audio** | Kokoro / Indic Parler-TTS | Apache-2.0 | **Selected (Phase 04)** | Local zero-cost English & Hindi/multilingual TTS (CPU/iGPU feasible). |
+| **Generative** | FLUX.1 / SDXL / Wan / LTX-Video | Various | **Hardware-Gated** | **Unsupported locally on current 16 GB iGPU host** without heavy quantization or cloud; gated behind VRAM checks. |
+| **Motion** | Motion Canvas / Manim | MIT | **Selected (Phase 06)** | Node.js `v24.11.1` is installed for Motion Canvas; Manim for programmatic 2D/math animation. |

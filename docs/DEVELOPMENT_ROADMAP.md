@@ -1,0 +1,10 @@
+# RAIN — Development Roadmap
+
+| Phase | Name | Scope & Key Deliverables | Status |
+| :--- | :--- | :--- | :--- |
+| **Phase 01** | **Project Foundation & System Intelligence** | Directory structure, Git, `AGENTS.md`, `pyproject.toml`, Pydantic config, structured logging, hardware/OS/FFmpeg detection, capability registry, `rain doctor` CLI, unit tests, Phase 01 report. | **Current** |
+| **Phase 02** | **Canonical Timeline & Media Engine** | `rain.timeline` (Pydantic + OpenTimelineIO), `rain.media` (FFprobe metadata extractor, FFmpeg QSV/CPU proxy generator, non-destructive cut/concat render graph), MLT/Kdenlive XML exporter. | Planned |
+| **Phase 03** | **Vision & Footage Intelligence** | PySceneDetect integration, keyframe extraction, OpenVINO/ONNX Runtime visual embeddings (CLIP/DINOv2), MediaPipe/OCR, FAISS local semantic media index. | Planned |
+| **Phase 04** | **Audio & Voice Pipeline** | Faster-Whisper / WhisperX transcription & word-level timestamps, Librosa beat detection, FFmpeg loudness normalization (`loudnorm`) & auto-ducking, Kokoro / Indic Parler-TTS adapters. | Planned |
+| **Phase 05** | **Autonomous Creative Agents & Memory** | Shared local LLM adapter (Ollama / llama.cpp GGUF), LangGraph bounded state machine, Master Director / Script Writer / Timeline Editor / Quality Inspector roles, SQLite + vector memory. | Planned |
+| **Phase 06** | **RAIN Studio UI & External Bridges** | FastAPI local backend, React/Next.js timeline & prompt workspace, DaVinci Resolve Free / Kdenlive project bridge, optional Hostinger metadata/remote dashboard sync. | Planned |
