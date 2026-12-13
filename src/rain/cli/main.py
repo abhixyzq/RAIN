@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from rain import __version__
+from rain.cli.ai_commands import handle_ai_command, register_ai_subcommands
 from rain.core.config import RainSettings, load_settings
 from rain.core.logging import configure_logging, get_logger
 from rain.media.proxy import ProxyProfile, create_proxy
@@ -182,6 +183,9 @@ def build_parser() -> argparse.ArgumentParser:
     render_parser.add_argument("project", help="Path to project.json or project folder")
     render_parser.add_argument("--output", default=None, help="Output MP4 path")
 
+    # ai commands (Phase 03)
+    register_ai_subcommands(subparsers)
+
     return parser
 
 
@@ -267,6 +271,9 @@ def main(argv: list[str] | None = None) -> int:
                 rep = export_otio_file(tl, out_otio)
                 print(json.dumps({"output": str(out_otio.resolve()), "report": rep.model_dump(mode="json")}, indent=2))
                 return 0
+
+        if args.command == "ai":
+            return handle_ai_command(args, settings)
 
         if args.command == "render":
             proj = load_project(args.project)

@@ -16,8 +16,9 @@ Evaluation of candidate technologies based on verified compatibility, Windows/Li
 | **Video** | DaVinci Resolve Free | Proprietary (Free) | **Optional Bridge** | Export OTIO/XML timelines; never assume Studio-only scripting or codecs. |
 | **Video** | Blender / Blender API | GPLv3 | **Optional (Phase 06)** | 3D motion graphics/VFX when installed; not currently installed on host. |
 | **AI Runtime** | ONNX Runtime + OpenVINO | MIT / Apache-2.0 | **Selected (Phase 03)** | Native acceleration on Intel Iris Xe iGPU & CPU without CUDA. |
-| **AI Runtime** | Ollama / llama.cpp (GGUF) | MIT | **Selected (Phase 05)** | Local LLM inference using quantized GGUF models within 16 GB RAM budget. |
-| **AI Runtime** | LangGraph | MIT | **Selected (Phase 05)** | Deterministic, bounded state-machine orchestration for agent roles. |
+| **AI Runtime** | Ollama / llama.cpp (GGUF) | MIT | **Selected (Provider Implemented)** | Local LLM inference via `rain.ai.providers.ollama`; runtime not yet installed on host. |
+| **AI Runtime** | huggingface_hub | Apache-2.0 | **Selected (Installed 0.36.2)** | Anonymous metadata/license inspection and approval-gated GGUF/safetensors downloads. |
+| **AI Runtime** | LangGraph | MIT | **Deferred (Optional)** | Replaced in Phase 03 core by lightweight independent `ControlledAgentRunner`. |
 | **AI Runtime** | FAISS | MIT | **Selected (Phase 03/05)** | Fast local vector similarity search for semantic footage retrieval. |
 | **Audio** | Faster-Whisper / WhisperX | MIT / BSD-4 | **Selected (Phase 04)** | Efficient CTranslate2 CPU/OpenVINO transcription + word timestamps. |
 | **Audio** | Librosa / Pedalboard | ISC / GPLv3 | **Selected (Phase 04)** | Beat detection and studio-grade audio DSP. |
