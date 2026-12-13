@@ -105,7 +105,7 @@ class Keyframe(BaseModel):
     parameter: str
     time: RationalTime
     value: float
-    interpolation: Literal["linear", "step", "ease_in", "ease_out", "bezier"] = "linear"
+    interpolation: Literal["linear", "step", "ease_in", "ease_out", "ease_in_out", "bezier"] = "linear"
 
 
 class Effect(BaseModel):
@@ -119,13 +119,23 @@ class Effect(BaseModel):
     keyframes: list[Keyframe] = Field(default_factory=list)
 
 
-# Distinguishes effects supported by the canonical schema vs currently executable by Phase 02 FFmpeg renderer.
+# Distinguishes effects supported by the canonical schema vs currently executable by FFmpeg renderer.
 PHASE_02_EXECUTABLE_EFFECTS: set[str] = {"fade_in", "fade_out", "volume", "scale", "crop"}
-KNOWN_SCHEMA_EFFECTS: set[str] = PHASE_02_EXECUTABLE_EFFECTS | {
-    "color_grade_lut",
+PHASE_06_EXECUTABLE_EFFECTS: set[str] = PHASE_02_EXECUTABLE_EFFECTS | {
+    "color_correction",
+    "color_grade",
+    "lut_3d",
+    "keyframed_zoom",
+    "keyframed_opacity",
+    "stabilize",
+    "freeze_frame",
+    "text_overlay",
+    "audio_loudnorm",
+    "audio_pan",
+}
+KNOWN_SCHEMA_EFFECTS: set[str] = PHASE_06_EXECUTABLE_EFFECTS | {
     "gaussian_blur",
     "chroma_key",
-    "stabilize",
     "speed_ramp",
 }
 
@@ -168,6 +178,8 @@ class Clip(BaseModel):
     audio_channel_map: list[int] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     effects: list[Effect] = Field(default_factory=list)
+    linked_group_id: str | None = None
+    nested_timeline_id: str | None = None
 
     @model_validator(mode="after")
     def _validate_source_range(self) -> "Clip":
@@ -211,6 +223,7 @@ class Track(BaseModel):
     order: int = 0
     visible: bool = True
     muted: bool = False
+    solo: bool = False
     locked: bool = False
     clips: list[Clip] = Field(default_factory=list)
     transitions: list[Transition] = Field(default_factory=list)

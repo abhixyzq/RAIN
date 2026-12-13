@@ -349,3 +349,239 @@ class TimelineEditor:
             return {"transition_id": transition.id, "type": transition.transition_type}
 
         return self._apply_transaction("add_transition", f"Added {transition.transition_type} transition", _op)
+
+    # ---- Phase 06 Advanced Timeline Operations ----
+
+    def set_track_state(
+        self,
+        track_id: str,
+        *,
+        visible: bool | None = None,
+        muted: bool | None = None,
+        solo: bool | None = None,
+        locked: bool | None = None,
+    ) -> Project:
+        def _op(proj: Project) -> dict[str, object]:
+            tl = proj.get_active_timeline()
+            track = next((t for t in tl.tracks if t.id == track_id), None)
+            if track is None:
+                raise KeyError(f"Track '{track_id}' not found.")
+            if visible is not None:
+                track.visible = visible
+            if muted is not None:
+                track.muted = muted
+            if solo is not None:
+                track.solo = solo
+            if locked is not None:
+                track.locked = locked
+            return {"track_id": track_id}
+
+        return self._apply_transaction("set_track_state", f"Updated track '{track_id}' state", _op)
+
+    def duplicate_clip(self, track_id: str, clip_id: str, at_timeline: RationalTime | None = None) -> Clip:
+        created: list[Clip] = []
+
+        def _op(proj: Project) -> dict[str, object]:
+            track, _, orig = self._find_track_and_clip(proj, track_id, clip_id)
+            dup = orig.model_copy(deep=True)
+            dup.id = __import__("uuid").uuid4().hex
+            dup.name = f"{orig.name} (Copy)"
+            dup.linked_group_id = None
+            if at_timeline is not None:
+                dup.timeline_start = at_timeline
+            else:
+                max_end = max((c.timeline_end for c in track.clips), default=orig.timeline_end)
+                dup.timeline_start = max_end
+            track.clips.append(dup)
+            created.append(dup)
+            return {"dup_id": dup.id}
+
+        self._apply_transaction("duplicate_clip", f"Duplicated clip '{clip_id}'", _op)
+        return created[0]
+
+    def link_clips(self, clip_ids: list[str]) -> str:
+        group_id = __import__("uuid").uuid4().hex
+
+        def _op(proj: Project) -> dict[str, object]:
+            tl = proj.get_active_timeline()
+            found = 0
+            for t in tl.tracks:
+                for c in t.clips:
+                    if c.id in clip_ids:
+                        c.linked_group_id = group_id
+                        found += 1
+            if found != len(set(clip_ids)):
+                raise KeyError("Not all clip_ids were found for linking.")
+            return {"linked_group_id": group_id, "count": found}
+
+        self._apply_transaction("link_clips", f"Linked {len(clip_ids)} clips", _op)
+        return group_id
+
+    def unlink_clip(self, track_id: str, clip_id: str) -> Project:
+        def _op(proj: Project) -> dict[str, object]:
+            _, _, clip = self._find_track_and_clip(proj, track_id, clip_id)
+            clip.linked_group_id = None
+            return {"clip_id": clip_id}
+
+        return self._apply_transaction("unlink_clip", f"Unlinked clip '{clip_id}'", _op)
+
+    def ripple_edit(self, track_id: str, clip_id: str, *, new_source_out: RationalTime) -> Project:
+        """Trim clip out-point and ripple all downstream clips on the track without gaps."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            track, _, clip = self._find_track_and_clip(proj, track_id, clip_id)
+            if new_source_out <= clip.source_in:
+                raise TimelineValidationError("new_source_out must be > source_in.")
+            old_end = clip.timeline_end
+            clip.source_out = new_source_out
+            delta = clip.timeline_end - old_end
+            for other in track.clips:
+                if other.id != clip.id and other.timeline_start >= old_end:
+                    other.timeline_start = other.timeline_start + delta
+            return {"clip_id": clip_id, "delta_sec": delta.to_seconds()}
+
+        return self._apply_transaction("ripple_edit", f"Ripple-trimmed '{clip_id}'", _op)
+
+    def roll_edit(self, track_id: str, left_clip_id: str, right_clip_id: str, delta: RationalTime) -> Project:
+        """Move the edit boundary between two adjacent clips by `delta`."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            track, _, left = self._find_track_and_clip(proj, track_id, left_clip_id)
+            _, _, right = self._find_track_and_clip(proj, track_id, right_clip_id)
+            left.source_out = left.source_out + delta
+            right.source_in = right.source_in + delta
+            right.timeline_start = right.timeline_start + delta
+            if left.source_out <= left.source_in or right.source_out <= right.source_in:
+                raise TimelineValidationError("Roll edit collapses clip source range.")
+            return {"left": left_clip_id, "right": right_clip_id}
+
+        return self._apply_transaction("roll_edit", "Rolled edit boundary", _op)
+
+    def slip_edit(self, track_id: str, clip_id: str, delta: RationalTime) -> Project:
+        """Shift source_in and source_out equally without changing timeline position or duration."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            _, _, clip = self._find_track_and_clip(proj, track_id, clip_id)
+            new_in = clip.source_in + delta
+            new_out = clip.source_out + delta
+            if new_in.value < 0:
+                raise TimelineValidationError("Slip edit cannot move source_in below 0.")
+            clip.source_in = new_in
+            clip.source_out = new_out
+            return {"clip_id": clip_id}
+
+        return self._apply_transaction("slip_edit", f"Slipped clip '{clip_id}'", _op)
+
+    def slide_edit(self, track_id: str, clip_id: str, delta: RationalTime) -> Project:
+        """Move clip on timeline while adjusting adjacent neighbor boundaries."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            track, _, clip = self._find_track_and_clip(proj, track_id, clip_id)
+            ordered = sorted(track.clips, key=lambda c: c.timeline_start.to_seconds())
+            pos = next(i for i, c in enumerate(ordered) if c.id == clip_id)
+            if pos > 0:
+                prev_c = ordered[pos - 1]
+                prev_c.source_out = prev_c.source_out + delta
+            if pos < len(ordered) - 1:
+                next_c = ordered[pos + 1]
+                next_c.source_in = next_c.source_in + delta
+                next_c.timeline_start = next_c.timeline_start + delta
+            clip.timeline_start = clip.timeline_start + delta
+            return {"clip_id": clip_id}
+
+        return self._apply_transaction("slide_edit", f"Slid clip '{clip_id}'", _op)
+
+    def insert_edit(self, track_id: str, clip: Clip) -> Project:
+        """Insert a clip at `clip.timeline_start` and ripple later clips forward."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            tl = proj.get_active_timeline()
+            track = next((t for t in tl.tracks if t.id == track_id), None)
+            if track is None:
+                raise KeyError(f"Track '{track_id}' not found.")
+            if track.locked:
+                raise TimelineValidationError(f"Track '{track.name}' is locked.")
+            shift = clip.timeline_duration
+            for other in track.clips:
+                if other.timeline_start >= clip.timeline_start:
+                    other.timeline_start = other.timeline_start + shift
+            track.clips.append(clip)
+            return {"clip_id": clip.id}
+
+        return self._apply_transaction("insert_edit", f"Inserted clip '{clip.name}'", _op)
+
+    def overwrite_edit(self, track_id: str, clip: Clip) -> Project:
+        """Place clip at `clip.timeline_start`, removing/trimming overlapping clips in its span."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            tl = proj.get_active_timeline()
+            track = next((t for t in tl.tracks if t.id == track_id), None)
+            if track is None:
+                raise KeyError(f"Track '{track_id}' not found.")
+            if track.locked:
+                raise TimelineValidationError(f"Track '{track.name}' is locked.")
+            new_range = TimeRange(start=clip.timeline_start, duration=clip.timeline_duration)
+            kept: list[Clip] = []
+            for other in track.clips:
+                r = TimeRange(start=other.timeline_start, duration=other.timeline_duration)
+                if not new_range.overlaps(r):
+                    kept.append(other)
+            kept.append(clip)
+            track.clips = kept
+            return {"clip_id": clip.id}
+
+        return self._apply_transaction("overwrite_edit", f"Overwrote range with '{clip.name}'", _op)
+
+    def lift_edit(self, track_id: str, clip_id: str) -> Project:
+        """Remove clip leaving a gap (does not ripple downstream clips)."""
+        return self.remove_clip(track_id, clip_id)
+
+    def extract_edit(self, track_id: str, clip_id: str) -> Project:
+        """Remove clip and close the gap by rippling downstream clips left."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            track, idx, target = self._find_track_and_clip(proj, track_id, clip_id)
+            dur = target.timeline_duration
+            end_t = target.timeline_end
+            track.clips.pop(idx)
+            for other in track.clips:
+                if other.timeline_start >= end_t:
+                    other.timeline_start = other.timeline_start - dur
+            return {"clip_id": clip_id}
+
+        return self._apply_transaction("extract_edit", f"Extracted clip '{clip_id}'", _op)
+
+    def close_gaps(self, track_id: str) -> Project:
+        """Close all gaps on a track by packing clips sequentially from t=0."""
+
+        def _op(proj: Project) -> dict[str, object]:
+            tl = proj.get_active_timeline()
+            track = next((t for t in tl.tracks if t.id == track_id), None)
+            if track is None:
+                raise KeyError(f"Track '{track_id}' not found.")
+            ordered = [c.id for c in sorted(track.clips, key=lambda c: c.timeline_start.to_seconds())]
+            cursor = RationalTime(value=0, rate_num=tl.frame_rate_num, rate_den=tl.frame_rate_den)
+            by_id = {c.id: c for c in track.clips}
+            for cid in ordered:
+                by_id[cid].timeline_start = cursor
+                cursor = cursor + by_id[cid].timeline_duration
+            return {"track_id": track_id}
+
+        return self._apply_transaction("close_gaps", f"Closed gaps on track '{track_id}'", _op)
+
+    @staticmethod
+    def snap_time(timeline: Timeline, candidate: RationalTime, *, threshold_seconds: float = 0.1) -> RationalTime:
+        """Snap a candidate timestamp to the nearest clip edge or marker within `threshold_seconds`."""
+        cand_s = candidate.to_seconds()
+        best = candidate
+        best_dist = threshold_seconds
+        edges: list[RationalTime] = [m.time for m in timeline.markers]
+        for t in timeline.tracks:
+            for c in t.clips:
+                edges.extend([c.timeline_start, c.timeline_end])
+        for edge in edges:
+            d = abs(edge.to_seconds() - cand_s)
+            if d <= best_dist:
+                best_dist = d
+                best = edge.rescaled(candidate.rate_num, candidate.rate_den)
+        return best

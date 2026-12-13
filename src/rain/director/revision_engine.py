@@ -102,6 +102,99 @@ def apply_prompt_revision(editor: TimelineEditor, revision_prompt: str) -> Revis
         editor.reorder_clips(v_track.id, ordered)
         changes.append(f"Swapped opening shot to '{sorted_clips[1].name}'.")
 
+    # 6. Phase 06 Prompt-Based Effect, Color, Transition, Format, Audio, & Title Revisions
+    elif "contrast" in low or "shadows" in low or "warmer" in low or "color grade" in low:
+        from rain.edit.color_grading import prompt_to_color_grade
+        from rain.timeline.models import Effect
+
+        def _color_op(proj):
+            t = next(tr for tr in proj.get_active_timeline().tracks if tr.id == v_track.id)
+            targets = [t.clips[0]] if ("selected" in low or "first" in low) else t.clips
+            for c in targets:
+                if "contrast" in low:
+                    c.effects.append(Effect(effect_type="color_correction", parameters={"contrast": 1.15}, order=len(c.effects)))
+                elif "shadows" in low and "cool" in low:
+                    c.effects.append(Effect(effect_type="color_grade", parameters={"shadows_warmth": -0.35, "highlights_warmth": 0.15}, order=len(c.effects)))
+                else:
+                    gp = prompt_to_color_grade(revision_prompt)
+                    c.effects.append(Effect(effect_type="color_grade", parameters=gp.model_dump(), order=len(c.effects)))
+            return {"count": len(targets)}
+
+        editor._apply_transaction("revise_color", f"Applied color revision: {revision_prompt}", _color_op)
+        changes.append(f"Applied color/grading revision: '{revision_prompt}'.")
+
+    elif "zoom" in low:
+        from rain.timeline.models import Effect
+
+        def _zoom_op(proj):
+            t = next(tr for tr in proj.get_active_timeline().tracks if tr.id == v_track.id)
+            target = t.clips[0]
+            target.effects.append(Effect(effect_type="keyframed_zoom", parameters={"start_scale": 1.0, "end_scale": 1.15}, order=len(target.effects)))
+            return {"clip_id": target.id}
+
+        editor._apply_transaction("revise_zoom", "Added slow zoom to first clip", _zoom_op)
+        changes.append("Added keyframed slow zoom (1.0x -> 1.15x) to first clip.")
+
+    elif "remove all transitions" in low:
+        def _rm_tr(proj):
+            t = next(tr for tr in proj.get_active_timeline().tracks if tr.id == v_track.id)
+            cnt = len(t.transitions)
+            t.transitions.clear()
+            return {"removed": cnt}
+
+        editor._apply_transaction("remove_transitions", "Removed all transitions while preserving cuts", _rm_tr)
+        changes.append("Removed all transitions while preserving cuts.")
+
+    elif "cross dissolve" in low or "transition" in low:
+        from rain.timeline.models import Transition
+
+        def _rep_tr(proj):
+            t = next(tr for tr in proj.get_active_timeline().tracks if tr.id == v_track.id)
+            if len(t.clips) < 2:
+                raise ValueError("Need at least 2 clips for a transition.")
+            sc = sorted(t.clips, key=lambda c: c.timeline_start.to_seconds())
+            tr_dur = RationalTime.from_seconds(0.5, tl.frame_rate_num, tl.frame_rate_den)
+            t.transitions = [Transition(transition_type="crossfade", duration=tr_dur, outgoing_clip_id=sc[0].id, incoming_clip_id=sc[1].id)]
+            return {"type": "crossfade"}
+
+        editor._apply_transaction("revise_transition", "Set transition to cross dissolve", _rep_tr)
+        changes.append("Set transition between opening clips to cross dissolve (0.5s).")
+
+    elif "vertical" in low:
+        def _vert(proj):
+            active = proj.get_active_timeline()
+            active.width, active.height = 1080, 1920
+            proj.output_settings.width, proj.output_settings.height = 1080, 1920
+            return {"resolution": "1080x1920"}
+
+        editor._apply_transaction("reframe_vertical", "Changed project to vertical 9:16 (1080x1920)", _vert)
+        changes.append("Changed project & timeline resolution to vertical 9:16 (1080x1920).")
+
+    elif "fade out" in low and ("music" in low or "audio" in low):
+        from rain.timeline.models import Effect
+
+        def _fade_aud(proj):
+            a_tracks = [t for t in proj.get_active_timeline().tracks if t.kind == "audio" and not t.locked]
+            for at in a_tracks:
+                for ac in at.clips:
+                    ac.effects.append(Effect(effect_type="fade_out", parameters={"duration": 1.0}, order=len(ac.effects)))
+            return {"audio_tracks": len(a_tracks)}
+
+        editor._apply_transaction("fade_out_audio", "Added 1.0s fade-out to background audio", _fade_aud)
+        changes.append("Added 1.0s fade-out to unlocked background audio clips.")
+
+    elif "title" in low:
+        from rain.timeline.models import Effect
+
+        def _add_title(proj):
+            t = next(tr for tr in proj.get_active_timeline().tracks if tr.id == v_track.id)
+            c0 = t.clips[0]
+            c0.effects.append(Effect(effect_type="text_overlay", parameters={"text": "RAIN Studio", "position": "top_left", "font_size": 48}, order=len(c0.effects)))
+            return {"clip_id": c0.id}
+
+        editor._apply_transaction("add_title", "Added title overlay to opening clip", _add_title)
+        changes.append("Added title overlay at the beginning.")
+
     else:
         raise ValueError(
             f"Could not map revision instruction '{revision_prompt}' to a deterministic timeline operation."

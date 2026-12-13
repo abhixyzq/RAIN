@@ -10,10 +10,11 @@ Evaluation of candidate technologies based on verified compatibility, Windows/Li
 | **Core** | OpenTimelineIO | Apache-2.0 | **Selected (Installed 0.18.1)** | Official Python 3.11 Windows wheels; canonical NLE timeline interchange. |
 | **Core** | SQLite | Public Domain | **Selected (Phase 02 Active)** | Zero-config local project & media asset registry (`rain.media.assets`). |
 | **Core** | PostgreSQL | PostgreSQL | **Optional** | Only for multi-user/server deployments; not required locally. |
-| **Video** | FFmpeg / FFprobe | GPLv3 (full build) | **Selected (Installed)** | Installed (`9.0.2-full_build`); supports QSV, D3D11VA, libx264/x265, SVT-AV1, whisper. |
-| **Video** | Kdenlive / MLT XML | GPLv3 / LGPLv2.1 | **Adapter (Phase 02)** | Generate `.kdenlive` MLT XML in pure Python; avoid fragile Windows SWIG bindings. |
+| **Video** | FFmpeg / FFprobe | GPLv3 (full build) | **Selected (Installed)** | Installed (`9.0.2-full_build`); supports QSV, D3D11VA, `xfade`, `acrossfade`, `lut3d`, `vidstabdetect`/`vidstabtransform`, `drawtext`, `loudnorm`, `blend`, `reverse`, `atempo`. |
+| **Video** | Kdenlive / MLT XML | GPLv3 / LGPLv2.1 | **Implemented (`rain.bridge.mlt_kdenlive`)** | Generates `.kdenlive` MLT XML in pure Python without fragile Windows SWIG bindings; `melt`/`kdenlive` binaries not installed on host (GUI launch `UNVERIFIED`). |
 | **Video** | PySceneDetect | BSD-3-Clause | **Selected (Phase 03)** | Lightweight CPU scene boundary detection. |
-| **Video** | DaVinci Resolve Free | Proprietary (Free) | **Optional Bridge** | Export OTIO/XML timelines; never assume Studio-only scripting or codecs. |
+| **Video** | DaVinci Resolve Free | Proprietary (Free) | **Implemented (`rain.bridge.resolve_interchange`)** | Exports OTIO + CMX 3600 EDL for DaVinci Resolve Free; never assumes Studio-only scripting or codecs. |
+| **Video** | OpenColorIO (OCIO) | BSD-3-Clause | **Optional (`UNVERIFIED` on host)** | Pure-Python Rec.709 / sRGB / Rec.2020 color-space spec active; `PyOpenColorIO` not installed on host. |
 | **Video** | Blender / Blender API | GPLv3 | **Optional (Phase 06)** | 3D motion graphics/VFX when installed; not currently installed on host. |
 | **AI Runtime** | ONNX Runtime + OpenVINO | MIT / Apache-2.0 | **Selected (Phase 03)** | Native acceleration on Intel Iris Xe iGPU & CPU without CUDA. |
 | **AI Runtime** | Ollama / llama.cpp (GGUF) | MIT | **Selected (Provider Implemented)** | Local LLM inference via `rain.ai.providers.ollama`; runtime not yet installed on host. |
