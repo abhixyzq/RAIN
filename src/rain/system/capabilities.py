@@ -142,16 +142,16 @@ def evaluate_capabilities(
             phase="Phase 02",
             description="Canonical OpenTimelineIO timeline interchange",
             status=(
-                CapabilityStatus.NOT_IMPLEMENTED
+                CapabilityStatus.AVAILABLE
                 if dep_map["opentimelineio"].available
                 else CapabilityStatus.MISSING_DEPENDENCY
             ),
             reason=(
-                "opentimelineio installed; timeline engine scheduled for Phase 02."
+                "OpenTimelineIO installed and integrated with canonical timeline adapter."
                 if dep_map["opentimelineio"].available
-                else "opentimelineio not yet installed (scheduled for Phase 02)."
+                else "opentimelineio not yet installed."
             ),
-            recommended_action="pip install opentimelineio (in Phase 02).",
+            recommended_action="" if dep_map["opentimelineio"].available else "pip install opentimelineio",
         ),
         FeatureCapability(
             id="ai.igpu_openvino_inference",

@@ -7,8 +7,8 @@ Evaluation of candidate technologies based on verified compatibility, Windows/Li
 | **Core** | Python 3.11 | PSF | **Selected (Installed)** | Installed (`3.11.9`); broad AI/media ecosystem support. |
 | **Core** | Pydantic v2 | MIT | **Selected (Phase 01)** | Rust-backed validation, Python 3.11 native, FastAPI compatible. |
 | **Core** | FastAPI | MIT | **Selected (Phase 06)** | Lightweight local API server for RAIN Studio UI. |
-| **Core** | OpenTimelineIO | Apache-2.0 | **Selected (Phase 02)** | Official Python 3.11 Windows wheels; canonical NLE timeline interchange. |
-| **Core** | SQLite | Public Domain | **Selected (Phase 02+)** | Zero-config local project & metadata database. |
+| **Core** | OpenTimelineIO | Apache-2.0 | **Selected (Installed 0.18.1)** | Official Python 3.11 Windows wheels; canonical NLE timeline interchange. |
+| **Core** | SQLite | Public Domain | **Selected (Phase 02 Active)** | Zero-config local project & media asset registry (`rain.media.assets`). |
 | **Core** | PostgreSQL | PostgreSQL | **Optional** | Only for multi-user/server deployments; not required locally. |
 | **Video** | FFmpeg / FFprobe | GPLv3 (full build) | **Selected (Installed)** | Installed (`9.0.2-full_build`); supports QSV, D3D11VA, libx264/x265, SVT-AV1, whisper. |
 | **Video** | Kdenlive / MLT XML | GPLv3 / LGPLv2.1 | **Adapter (Phase 02)** | Generate `.kdenlive` MLT XML in pure Python; avoid fragile Windows SWIG bindings. |
